@@ -1,0 +1,71 @@
+name: Sync Krypton Player and Build APK
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/player-build.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: krypton-player-build
+  cancel-in-progress: false
+
+jobs:
+  sync-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout your repository
+        uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 0
+
+      - name: Checkout upstream Krypton Player source
+        uses: actions/checkout@v4
+        with:
+          repository: RoxyBasicNeedBot/Krypton-Player
+          ref: main
+          path: upstream
+          fetch-depth: 1
+
+      - name: Sync complete source into your repository
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rsync -a --delete --exclude='.git' --exclude='.github/workflows/player-build.yml' upstream/ repo/
+          git -C repo config user.name "github-actions[bot]"
+          git -C repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git -C repo add -A
+          if ! git -C repo diff --cached --quiet; then
+            git -C repo commit -m "Sync Krypton Player source"
+            git -C repo push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      - name: Build debug APK
+        working-directory: repo
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug -x test -x lint
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Krypton-Player-debug-APK
+          path: repo/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
