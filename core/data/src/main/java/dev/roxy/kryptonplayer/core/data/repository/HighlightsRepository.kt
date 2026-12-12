@@ -124,7 +124,7 @@ class HighlightsRepositoryImpl @Inject constructor(
             val feedUrl = "https://news.google.com/rss/headlines/section/topic/ENTERTAINMENT?hl=en-${countryCode}&gl=${countryCode}&ceid=${countryCode}:en"
             val request = Request.Builder()
                 .url(feedUrl)
-                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 KryptonPlayer/1.0")
+                .header("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/124.0.0.0 VillanPlayer/1.0")
                 .build()
 
             val response = okHttpClient.newCall(request).execute()

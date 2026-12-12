@@ -784,8 +784,8 @@ class SmartTelegramStreamResolver(
         val dirs = listOfNotNull(
             context.getExternalFilesDir(OFFLINE_FOLDER),
             File(context.filesDir, OFFLINE_FOLDER),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "KryptonPlayer"),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "KryptonPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "VillanPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "VillanPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "ArchPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ArchPlayer"),
         )

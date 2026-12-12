@@ -500,7 +500,7 @@ fun ChannelFeedContent(
                 FilledTonalIconButton(
                     onClick = {
                         try {
-                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/kryptonplayerbot?start=learn")).apply {
+                            val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/VillanCommunity")).apply {
                                 flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
                             }
                             context.startActivity(intent)
@@ -593,7 +593,7 @@ fun ChannelFeedContent(
                             showBoostSheet = true
                         } else if (suggestion == "/learn") {
                             try {
-                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/kryptonplayerbot?start=learn")).apply {
+                                val intent = android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://t.me/VillanCommunity")).apply {
                                     flags = android.content.Intent.FLAG_ACTIVITY_NEW_TASK
                                 }
                                 context.startActivity(intent)

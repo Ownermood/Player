@@ -89,7 +89,7 @@ fun detectDeviceAbi(): String {
  *
  * Implements Mochy-inspired aesthetics:
  * - Expressive drag handle
- * - Branded header: "Krypton Player Update" with rocket/download icon
+ * - Branded header: "Villan Player Update" with rocket/download icon
  * - Version comparison card: `Current: vX.Y.Z` ➔ `Latest: vA.B.C` (bold primary container)
  * - Metadata chips: Release date, file size, "STABLE" green badge (`#9CF58A` text)
  * - Architecture chip showing detected ABI (`arm64-v8a [Recommended]`)
@@ -187,7 +187,7 @@ fun ExpressiveUpdateBottomSheet(
 
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = "Krypton Player Update",
+                            text = "Villan Player Update",
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,

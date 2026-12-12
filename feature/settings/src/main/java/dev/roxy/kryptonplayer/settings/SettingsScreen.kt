@@ -58,8 +58,8 @@ import dev.roxy.kryptonplayer.settings.composables.AllSettingsContent
 import dev.roxy.kryptonplayer.settings.composables.DumpLogIssueSheet
 import dev.roxy.kryptonplayer.settings.composables.MochyHubContent
 
-private const val HUB_GITHUB_URL = "https://github.com/RoxyBasicNeedBot/Krypton-Player"
-private const val HUB_TELEGRAM_URL = "https://t.me/KryptonPlayer"
+private const val HUB_GITHUB_URL = "https://github.com/Ownermood/Player"
+private const val HUB_TELEGRAM_URL = "https://t.me/VillanCommunity"
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

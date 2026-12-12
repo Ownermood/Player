@@ -70,7 +70,7 @@ class CountryDetector @Inject constructor(
             try {
                 val request = Request.Builder()
                     .url(url)
-                    .header("User-Agent", "Mozilla/5.0 KryptonPlayer/1.0")
+                    .header("User-Agent", "Mozilla/5.0 VillanPlayer/1.0")
                     .build()
 
                 // Short 3-second timeout for quick resolution

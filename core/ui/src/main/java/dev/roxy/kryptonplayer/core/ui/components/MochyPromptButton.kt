@@ -95,7 +95,7 @@ sealed interface MochyPromptButtonState {
 
     /** Krypton Player is already on the newest version */
     data class UpToDate(
-        val text: String = "Krypton Player is up to date",
+        val text: String = "Villan Player is up to date",
     ) : MochyPromptButtonState
 }
 

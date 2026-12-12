@@ -498,7 +498,7 @@ private fun DumpLogIssueSheetContent(
                                     onClick = {
                                         copyToClipboard(
                                             context = context,
-                                            label = "Krypton Player Sanitized Report",
+                                            label = "Villan Player Sanitized Report",
                                             text = result.markdownReport,
                                             toastMessage = "Sanitized report copied to clipboard",
                                         )
@@ -637,7 +637,7 @@ private fun DumpLogIssueSheetContent(
                             previewBundle = bundle
                             copyToClipboard(
                                 context = context,
-                                label = "Krypton Player Dump Log",
+                                label = "Villan Player Dump Log",
                                 text = bundle.fullPlainTextDump,
                                 toastMessage = "Full sanitized dump copied",
                             )
@@ -723,7 +723,7 @@ private fun DumpLogIssueSheetContent(
                             if (result is DumpLogSubmitResult.FallbackReady) {
                                 copyToClipboard(
                                     context = context,
-                                    label = "Krypton Player Sanitized Report",
+                                    label = "Villan Player Sanitized Report",
                                     text = result.markdownReport,
                                     toastMessage = "Full report copied — opening GitHub issue",
                                 )
@@ -804,7 +804,7 @@ private suspend fun shareDumpTextFile(
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Krypton Player Advanced Dump Log")
+            putExtra(Intent.EXTRA_SUBJECT, "Villan Player Advanced Dump Log")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         context.startActivity(Intent.createChooser(shareIntent, "Share Dump Log File"))

@@ -13,7 +13,7 @@ class VersionComparatorTest {
         assertEquals("0.17.5", VersionComparator.cleanVersionString("v0.17.5"))
         assertEquals("0.17.5", VersionComparator.cleanVersionString("V0.17.5"))
         assertEquals("1.0.0", VersionComparator.cleanVersionString("release-1.0.0"))
-        assertEquals("3.0.9", VersionComparator.cleanVersionString("KryptonPlayer-3.0.9"))
+        assertEquals("3.0.9", VersionComparator.cleanVersionString("VillanPlayer-3.0.9"))
         assertEquals("0.16.3", VersionComparator.cleanVersionString("  0.16.3  "))
     }
 

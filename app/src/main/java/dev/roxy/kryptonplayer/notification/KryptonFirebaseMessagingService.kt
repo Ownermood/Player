@@ -29,7 +29,7 @@ object FcmNotificationHelper {
                 CHANNEL_NAME,
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "Notifications for announcements, updates, and messages from Krypton Player"
+                description = "Notifications for announcements, updates, and messages from Villan Player"
                 enableLights(true)
                 enableVibration(true)
                 setShowBadge(true)
@@ -43,7 +43,7 @@ object FcmNotificationHelper {
 class KryptonFirebaseMessagingService : FirebaseMessagingService() {
 
     companion object {
-        private const val TAG = "KryptonFCM"
+        private const val TAG = "VillanFCM"
     }
 
     override fun onNewToken(token: String) {
@@ -60,7 +60,7 @@ class KryptonFirebaseMessagingService : FirebaseMessagingService() {
         val title = remoteMessage.notification?.title
             ?: remoteMessage.data["title"]
             ?: remoteMessage.data["subject"]
-            ?: "Krypton Player"
+            ?: "Villan Player"
 
         // 2. Resolve Body
         val body = remoteMessage.notification?.body

@@ -422,7 +422,7 @@ class PlayerViewModel @Inject constructor(
             val q = java.net.URLEncoder.encode(query, "UTF-8")
             val deezerUrl = "https://api.deezer.com/search?q=$q&limit=3"
             val conn = (java.net.URL(deezerUrl).openConnection() as java.net.HttpURLConnection).apply {
-                setRequestProperty("User-Agent", "KryptonPlayer/1.0")
+                setRequestProperty("User-Agent", "VillanPlayer/1.0")
                 connectTimeout = 4000
                 readTimeout = 4000
             }

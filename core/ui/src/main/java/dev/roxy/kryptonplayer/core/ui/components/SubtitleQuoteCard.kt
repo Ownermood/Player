@@ -105,7 +105,7 @@ fun SubtitleQuoteCard(
                                 .background(MaterialTheme.colorScheme.primary),
                         )
                         Text(
-                            text = "Krypton Player",
+                            text = "Villan Player",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White.copy(alpha = 0.9f),

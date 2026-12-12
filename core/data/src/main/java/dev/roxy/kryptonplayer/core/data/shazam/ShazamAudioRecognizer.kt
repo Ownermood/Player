@@ -439,7 +439,7 @@ class ShazamAudioRecognizer @Inject constructor(
             val q = URLEncoder.encode("$title $artist", "UTF-8")
             val url = URL("https://itunes.apple.com/search?term=$q&media=music&limit=1")
             val conn = (url.openConnection() as HttpURLConnection).apply {
-                setRequestProperty("User-Agent", "KryptonPlayer/1.0")
+                setRequestProperty("User-Agent", "VillanPlayer/1.0")
                 connectTimeout = 5000
                 readTimeout = 5000
             }

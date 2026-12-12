@@ -344,7 +344,7 @@ fun TelegramRoute(
 
             MochiActionSheetRow(
                 title = "Save to Gallery",
-                subtitle = "Export to Movies/KryptonPlayer on device storage",
+                subtitle = "Export to Movies/VillanPlayer on device storage",
                 icon = Icons.Rounded.PhotoLibrary,
                 onClick = {
                     activeVideoOptions = null
@@ -1566,7 +1566,7 @@ internal fun TelegramScreen(
                                                             icon = Icons.Rounded.School,
                                                             onClick = {
                                                                 menuExpanded = false
-                                                                uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn")
+                                                                uriHandler.openUri("https://t.me/VillanCommunity")
                                                             }
                                                         )
                                                         MochiActionSheetRow(
@@ -1741,7 +1741,7 @@ internal fun TelegramScreen(
                                                             icon = Icons.Rounded.School,
                                                             onClick = {
                                                                 channelMenuExpanded = false
-                                                                uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn")
+                                                                uriHandler.openUri("https://t.me/VillanCommunity")
                                                             }
                                                         )
                                                         MochiActionSheetRow(
@@ -2751,7 +2751,7 @@ internal fun TelegramScreen(
                                                     else null,
                                                     onActionClick = if (showDownloadedOnly) ({ onShowDownloadedOnlyChange(false) })
                                                     else if (isBoostCloud) ({ isTurboBoostActive = true })
-                                                    else if (isLearnCloud) ({ uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn") })
+                                                    else if (isLearnCloud) ({ uriHandler.openUri("https://t.me/VillanCommunity") })
                                                     else null,
                                                     showBoostIcon = isBoostCloud,
                                                     showLearnIcon = isLearnCloud,
@@ -2958,7 +2958,7 @@ internal fun TelegramScreen(
                                                         if (suggestion == "/boost") {
                                                             showAddChannelDialog = true
                                                         } else if (suggestion == "/learn") {
-                                                            uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn")
+                                                            uriHandler.openUri("https://t.me/VillanCommunity")
                                                         }
                                                     },
                                                     actionButtonText = "Add Channel",
@@ -2983,7 +2983,7 @@ internal fun TelegramScreen(
                                                     channelSearchFilter = suggestion
                                                 },
                                                 actionButtonText = if (isBoostFilter) "Add Channel" else if (isLearnFilter) "Open Guides (/learn)" else "Clear Search",
-                                                onActionClick = if (isBoostFilter) { { showAddChannelDialog = true } } else if (isLearnFilter) { { uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn") } } else { { channelSearchFilter = "" } },
+                                                onActionClick = if (isBoostFilter) { { showAddChannelDialog = true } } else if (isLearnFilter) { { uriHandler.openUri("https://t.me/VillanCommunity") } } else { { channelSearchFilter = "" } },
                                                 showBoostIcon = isBoostFilter,
                                                 showLearnIcon = isLearnFilter
                                             )
@@ -3233,14 +3233,14 @@ internal fun TelegramScreen(
                                                     if (suggestion == "/boost") {
                                                         boostChannelTarget = selectedChannel
                                                     } else if (suggestion == "/learn") {
-                                                        uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn")
+                                                        uriHandler.openUri("https://t.me/VillanCommunity")
                                                     } else {
                                                         typedQuery = suggestion
                                                         viewModel.setSearchQuery(suggestion)
                                                     }
                                                 },
                                                 actionButtonText = if (isBoostQuery) "Boost Now" else if (isLearnQuery) "Open Guides (/learn)" else "Boost Channel",
-                                                onActionClick = if (isLearnQuery) { { uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn") } } else { { boostChannelTarget = selectedChannel } },
+                                                onActionClick = if (isLearnQuery) { { uriHandler.openUri("https://t.me/VillanCommunity") } } else { { boostChannelTarget = selectedChannel } },
                                                 showBoostIcon = isBoostQuery,
                                                 showLearnIcon = isLearnQuery,
                                                 modifier = Modifier
@@ -4289,7 +4289,7 @@ fun ArchiveTuneChannelCard(
                                     icon = Icons.Rounded.School,
                                     onClick = {
                                         menuExpanded = false
-                                        shelfUriHandler.openUri("https://t.me/kryptonplayerbot?start=learn")
+                                        shelfUriHandler.openUri("https://t.me/VillanCommunity")
                                     }
                                 )
                                 MochiActionSheetRow(
@@ -4790,13 +4790,13 @@ fun TelegramConnectScreen(
                             text = "Open Telegram and go to the bot:"
                         ) {
                             Text(
-                                text = "t.me/kryptonplayerbot",
+                                text = "t.me/VillanCommunity",
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier
                                     .clickable {
-                                        uriHandler.openUri("https://t.me/kryptonplayerbot")
+                                        uriHandler.openUri("https://t.me/VillanCommunity")
                                     }
                             )
                         }

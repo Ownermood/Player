@@ -446,7 +446,7 @@ fun EmbeddedSearchTabView(
                         .size(38.dp)
                         .clip(CircleShape)
                         .clickable {
-                            CrashBreadcrumbs.recordClick("Profile Avatar Icon", "Search Top Bar", "Navigating to Krypton Hub")
+                            CrashBreadcrumbs.recordClick("Profile Avatar Icon", "Search Top Bar", "Navigating to Villan Hub")
                             onAvatarClick()
                         },
                     contentAlignment = Alignment.Center,
@@ -826,7 +826,7 @@ private fun SearchResultsContent(
                     onActionClick = if (isLearn) {
                         {
                             try {
-                                uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn")
+                                uriHandler.openUri("https://t.me/VillanCommunity")
                             } catch (_: Exception) {
                             }
                         }

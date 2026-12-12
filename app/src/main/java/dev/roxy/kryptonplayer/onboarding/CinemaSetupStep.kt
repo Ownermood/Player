@@ -277,7 +277,7 @@ internal fun OnboardingUserProfileCard() {
                     value = username,
                     onValueChange = { newName ->
                         username = newName
-                        profilePrefs.edit().putString("username", newName.trim().ifBlank { "Roxy" }).apply()
+                        profilePrefs.edit().putString("username", newName.trim().ifBlank { "Villan" }).apply()
                     },
                     placeholder = {
                         Text(

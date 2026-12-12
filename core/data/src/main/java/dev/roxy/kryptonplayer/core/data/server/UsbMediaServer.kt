@@ -61,7 +61,7 @@ class UsbMediaServer @Inject constructor(
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val wakeLock = powerManager?.newWakeLock(
         PowerManager.PARTIAL_WAKE_LOCK,
-        "KryptonPlayer:UsbMediaServerWakeLock"
+        "VillanPlayer:UsbMediaServerWakeLock"
     )?.apply {
         setReferenceCounted(false)
     }
@@ -69,7 +69,7 @@ class UsbMediaServer @Inject constructor(
     private val wifiManager = context.applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
     private val wifiLock = wifiManager?.createWifiLock(
         WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-        "KryptonPlayer:UsbMediaServerWifiLock"
+        "VillanPlayer:UsbMediaServerWifiLock"
     )?.apply {
         setReferenceCounted(false)
     }
@@ -98,7 +98,7 @@ class UsbMediaServer @Inject constructor(
 
     // Current streaming media state
     var activeVideoUri: Uri? = null
-    var activeVideoTitle: String = "Krypton Player Video"
+    var activeVideoTitle: String = "Villan Player Video"
     var activeSubtitleFile: File? = null
     var activePositionMs: Long = 0L
     var isPlaying: Boolean = true
@@ -1292,7 +1292,7 @@ class UsbMediaServer @Inject constructor(
         conn.requestMethod = method
         conn.connectTimeout = 30000
         conn.readTimeout = 0 // Infinite read timeout so streaming isn't severed when PC client buffers
-        conn.setRequestProperty("User-Agent", "KryptonPlayer-UsbCinema/2.0")
+        conn.setRequestProperty("User-Agent", "VillanPlayer-UsbCinema/2.0")
         if (rangeHeader != null) {
             conn.setRequestProperty("Range", rangeHeader)
         }

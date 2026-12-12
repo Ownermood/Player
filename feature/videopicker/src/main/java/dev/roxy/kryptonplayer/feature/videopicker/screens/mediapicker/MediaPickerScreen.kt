@@ -498,7 +498,7 @@ internal fun MediaPickerScreen(
     val profilePrefs = remember { context.getSharedPreferences("krypton_profile_prefs", Context.MODE_PRIVATE) }
     var profilePicUri by remember { mutableStateOf(profilePrefs.getString("profile_pic_uri", null)) }
     var currentUsername by remember {
-        mutableStateOf(profilePrefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Roxy")
+        mutableStateOf(profilePrefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Villan")
     }
 
     DisposableEffect(profilePrefs) {
@@ -506,7 +506,7 @@ internal fun MediaPickerScreen(
             if (key == "profile_pic_uri") {
                 profilePicUri = prefs.getString("profile_pic_uri", null)
             } else if (key == "username") {
-                currentUsername = prefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Roxy"
+                currentUsername = prefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Villan"
             }
         }
         profilePrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -1041,7 +1041,7 @@ internal fun MediaPickerScreen(
                                     HeaderProfileAvatar(
                                         profilePicUri = profilePicUri,
                                         onClick = {
-                                            CrashBreadcrumbs.recordClick("Profile Avatar Icon", "Home Top Bar", "Navigating to Krypton Hub")
+                                            CrashBreadcrumbs.recordClick("Profile Avatar Icon", "Home Top Bar", "Navigating to Villan Hub")
                                             onSettingsClick()
                                         },
                                     )
@@ -1141,7 +1141,7 @@ internal fun MediaPickerScreen(
                                     HeaderProfileAvatar(
                                         profilePicUri = profilePicUri,
                                         onClick = {
-                                            CrashBreadcrumbs.recordClick("Profile Avatar Icon", "Explore Top Bar", "Navigating to Krypton Hub")
+                                            CrashBreadcrumbs.recordClick("Profile Avatar Icon", "Explore Top Bar", "Navigating to Villan Hub")
                                             onSettingsClick()
                                         },
                                     )
@@ -1912,7 +1912,7 @@ internal fun MediaPickerScreen(
  * - Text: "Update Available" with target version badge (e.g. `v0.16.3`), and subtitle "Tap to review & install"
  * - Trailing close (✕) button that snoozes the prompt for 24 hours (saving snooze timestamp)
  * - Smooth animated entrance: `slideInVertically() + fadeIn()` when update is discovered
- * - Branded strictly for "Krypton Player"
+ * - Branded strictly for "Villan Player"
  */
 @Composable
 private fun HomeScreenUpdatePill(
@@ -2006,7 +2006,7 @@ private fun HomeScreenUpdatePill(
                         } else {
                             Icons.Rounded.RocketLaunch
                         },
-                        contentDescription = "Krypton Player Update Available",
+                        contentDescription = "Villan Player Update Available",
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier
                             .size(20.dp)
@@ -2085,7 +2085,7 @@ private fun HomeScreenUpdatePill(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Close,
-                    contentDescription = "Snooze Krypton Player update for 24 hours",
+                    contentDescription = "Snooze Villan Player update for 24 hours",
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     modifier = Modifier.size(18.dp),
                 )

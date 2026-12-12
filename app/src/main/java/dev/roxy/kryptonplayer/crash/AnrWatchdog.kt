@@ -12,7 +12,7 @@ class AnrWatchdog private constructor(
     private val context: Context,
     private val activityClass: Class<*>,
     private val timeoutMs: Long = 4000L,
-) : Thread("KryptonPlayer-ANR-Watchdog") {
+) : Thread("VillanPlayer-ANR-Watchdog") {
 
     companion object {
         private const val TAG = "ANRWatchdog"

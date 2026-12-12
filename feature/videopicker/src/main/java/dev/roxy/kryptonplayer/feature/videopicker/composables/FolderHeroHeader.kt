@@ -312,7 +312,7 @@ fun FolderHeroHeader(
 
             // Subtitle 1: Krypton Player
             Text(
-                text = "Krypton Player",
+                text = "Villan Player",
                 style = MaterialTheme.typography.bodyMedium.copy(
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 14.sp,

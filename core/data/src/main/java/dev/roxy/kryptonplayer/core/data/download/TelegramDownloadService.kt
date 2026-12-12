@@ -114,7 +114,7 @@ class TelegramDownloadService : Service() {
                     .setSmallIcon(coreDataR.drawable.ic_launcher_monochrome)
                     .setContentTitle("Download Complete")
                     .setContentText(title)
-                    .setSubText("Krypton Player")
+                    .setSubText("Villan Player")
                     .setAutoCancel(true)
                     .setOngoing(false)
                     .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
@@ -365,7 +365,7 @@ class TelegramDownloadService : Service() {
             .setSmallIcon(coreDataR.drawable.ic_launcher_monochrome)
             .setContentTitle("Downloading ${tasks.size} files")
             .setContentText("$sizeText$speedText")
-            .setSubText("Krypton Player")
+            .setSubText("Villan Player")
             .setProgress(100, progressInt, isIndeterminate)
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -448,7 +448,7 @@ class TelegramDownloadService : Service() {
             .setSmallIcon(coreDataR.drawable.ic_launcher_monochrome)
             .setContentTitle("${tasks.size} downloads paused")
             .setContentText("$sizeText • Paused")
-            .setSubText("Krypton Player")
+            .setSubText("Villan Player")
             .setProgress(100, progressInt, isIndeterminate)
             .setOngoing(false)
             .setAutoCancel(false)
@@ -464,7 +464,7 @@ class TelegramDownloadService : Service() {
     private fun buildInitialNotification(): Notification {
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(coreDataR.drawable.ic_launcher_monochrome)
-            .setContentTitle("Krypton Player Downloads")
+            .setContentTitle("Villan Player Downloads")
             .setContentText("Preparing Telegram download...")
             .setProgress(0, 0, true)
             .setOngoing(true)
@@ -526,7 +526,7 @@ class TelegramDownloadService : Service() {
                 val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
                 wakeLock = powerManager?.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK,
-                    "KryptonPlayer:TelegramDownloadServiceWakeLock"
+                    "VillanPlayer:TelegramDownloadServiceWakeLock"
                 )?.apply {
                     setReferenceCounted(false)
                 }
@@ -546,12 +546,12 @@ class TelegramDownloadService : Service() {
                 wifiLock = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     wifiManager?.createWifiLock(
                         WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-                        "KryptonPlayer:TelegramDownloadServiceWifiLock"
+                        "VillanPlayer:TelegramDownloadServiceWifiLock"
                     )
                 } else {
                     wifiManager?.createWifiLock(
                         WifiManager.WIFI_MODE_FULL,
-                        "KryptonPlayer:TelegramDownloadServiceWifiLock"
+                        "VillanPlayer:TelegramDownloadServiceWifiLock"
                     )
                 }?.apply {
                     setReferenceCounted(false)

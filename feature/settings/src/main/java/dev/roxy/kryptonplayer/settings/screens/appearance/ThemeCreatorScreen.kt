@@ -321,7 +321,7 @@ fun ThemeCreatorScreen(
                     onClick = {
                         val safeName = themeName
                             .trim()
-                            .ifBlank { "Krypton Player Theme" }
+                            .ifBlank { "Villan Player Theme" }
                             .replace(Regex("[^a-zA-Z0-9 _\\-]"), "_")
                             .take(64)
                         exportLauncher.launch("$safeName.json")
@@ -547,7 +547,7 @@ private fun ThemeHeroPreview(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = "Krypton Player Premium Experience",
+                                    text = "Villan Player Premium Experience",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MochiSettingsColors.TextSecondary,
                                     maxLines = 1,

@@ -759,7 +759,7 @@ fun MediaPlayerScreen(
             if (showUsbCastSheet) {
                 val currentTitle = metadataState.title?.takeIf { it.isNotBlank() }
                     ?: player.state.value.currentItem?.title?.takeIf { it.isNotBlank() }
-                    ?: "Krypton Player Video"
+                    ?: "Villan Player Video"
                 dev.roxy.kryptonplayer.feature.player.ui.UsbCastBottomSheet(
                     viewModel = viewModel,
                     player = player,

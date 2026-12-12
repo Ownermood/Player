@@ -307,7 +307,7 @@ fun SceneLightboxDialog(
                                 if (onSaveFrame != null) {
                                     onSaveFrame(still)
                                 } else {
-                                    Toast.makeText(context, "Saving frame to Pictures/KryptonPlayer/Frames...", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Saving frame to Pictures/VillanPlayer/Frames...", Toast.LENGTH_SHORT).show()
                                 }
                             }
                         )

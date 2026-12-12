@@ -399,7 +399,7 @@ fun StorageSettingsScreen(
                         MochiStorageSwitchRow(
                             icon = Icons.Default.Movie,
                             title = "Save Videos to Gallery",
-                            subtitle = "Automatically copy downloaded videos to Movies/KryptonPlayer",
+                            subtitle = "Automatically copy downloaded videos to Movies/VillanPlayer",
                             checked = preferences.autoSaveVideosToGallery,
                             onCheckedChange = { viewModel.updateAutoSaveVideos(it) },
                         )
@@ -411,7 +411,7 @@ fun StorageSettingsScreen(
                         MochiStorageSwitchRow(
                             icon = Icons.Default.PhotoLibrary,
                             title = "Save Photos to Gallery",
-                            subtitle = "Automatically copy downloaded photos to Pictures/KryptonPlayer",
+                            subtitle = "Automatically copy downloaded photos to Pictures/VillanPlayer",
                             checked = preferences.autoSavePhotosToGallery,
                             onCheckedChange = { viewModel.updateAutoSavePhotos(it) },
                         )

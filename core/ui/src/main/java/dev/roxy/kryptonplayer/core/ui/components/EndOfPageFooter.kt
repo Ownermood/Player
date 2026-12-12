@@ -32,7 +32,7 @@ import androidx.compose.ui.unit.sp
 @Composable
 fun EndOfPageFooter(
     modifier: Modifier = Modifier,
-    appName: String = "Krypton Player",
+    appName: String = "Villan Player",
     version: String = "v1.0.0",
 ) {
     Column(

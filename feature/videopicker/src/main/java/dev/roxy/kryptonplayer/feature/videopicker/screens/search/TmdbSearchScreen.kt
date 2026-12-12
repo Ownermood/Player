@@ -357,7 +357,7 @@ private fun TmdbSearchResultsContent(
                 showLearnIcon = isLearn,
                 actionButtonText = if (isBoost) "Discover Trending" else if (isLearn) "Open Guides (/learn)" else null,
                 onActionClick = if (isBoost) ({ onSuggestionClick?.invoke("Trending") })
-                    else if (isLearn) ({ try { uriHandler.openUri("https://t.me/kryptonplayerbot?start=learn") } catch (_: Exception) {} })
+                    else if (isLearn) ({ try { uriHandler.openUri("https://t.me/VillanCommunity") } catch (_: Exception) {} })
                     else null,
                 suggestions = if (isBoost) {
                     listOf("/learn", "Trending", "Top Rated", "Marvel", "Anime")

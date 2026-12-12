@@ -118,7 +118,7 @@ class KryptonPlayerApplication : Application(), SingletonImageLoader.Factory {
             fcm.token.addOnCompleteListener { task ->
                 if (task.isSuccessful) {
                     val token = task.result
-                    android.util.Log.d("KryptonPlayerApp", "FCM Device Token: $token")
+                    android.util.Log.d("VillanPlayerApp", "FCM Device Token: $token")
                     val currentUser = com.google.firebase.auth.FirebaseAuth.getInstance().currentUser
                     if (currentUser != null && token != null) {
                         com.google.firebase.firestore.FirebaseFirestore.getInstance()

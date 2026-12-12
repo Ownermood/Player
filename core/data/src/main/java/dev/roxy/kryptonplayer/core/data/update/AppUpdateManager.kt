@@ -230,12 +230,12 @@ class AppUpdateManager @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     companion object {
-        private const val TAG = "KryptonAppUpdateManager"
+        private const val TAG = "VillanAppUpdateManager"
         private const val GITHUB_REPO = "Ownermood/Player"
         private const val RELEASES_LATEST_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
         private const val RELEASES_ALL_URL = "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=30"
         private const val COMMITS_URL = "https://api.github.com/repos/$GITHUB_REPO/commits?per_page=30"
-        private const val USER_AGENT = "KryptonPlayer-SelfUpdate"
+        private const val USER_AGENT = "VillanPlayer-SelfUpdate"
 
         private const val PREFS_NAME = "krypton_app_update_prefs"
         private const val KEY_LAST_CHECK_TIME = "last_check_time_ms"
@@ -310,7 +310,7 @@ class AppUpdateManager @Inject constructor(
                     }
                 }
             } catch (e: Exception) {
-                Log.w(TAG, "Error cleaning old Krypton Player update files: ${e.message}")
+                Log.w(TAG, "Error cleaning old Villan Player update files: ${e.message}")
             }
         }
     }
@@ -449,7 +449,7 @@ class AppUpdateManager @Inject constructor(
     fun skipVersion(tag: String) {
         val clean = VersionComparator.cleanTag(tag)
         prefs.edit().putString(KEY_SKIPPED_TAG, clean).apply()
-        Log.i(TAG, "Marked Krypton Player version as skipped: $clean")
+        Log.i(TAG, "Marked Villan Player version as skipped: $clean")
         _updateState.value = UpdateState.Idle
     }
 
@@ -679,7 +679,7 @@ class AppUpdateManager @Inject constructor(
         }.sortedWith(compareByDescending<ApkAsset> { it.isRecommended }.thenBy { it.abi })
 
         val expectedSha = bestAsset?.digest?.removePrefix("sha256:")?.trim()
-        val defaultApkName = if (remoteVersionName.isNotBlank()) "Krypton-Player-v$remoteVersionName.apk" else "Krypton-Player.apk"
+        val defaultApkName = if (remoteVersionName.isNotBlank()) "Villan-Player-v$remoteVersionName.apk" else "Villan-Player.apk"
 
         return AppUpdateInfo(
             versionName = remoteVersionName,
@@ -732,7 +732,7 @@ class AppUpdateManager @Inject constructor(
     ): AppUpdateInfo? = withContext(Dispatchers.IO) {
         checkMutex.withLock {
             if (!BuildConfig.ENABLE_SELF_UPDATE) {
-                Log.d(TAG, "Krypton Player self-update is disabled by build configuration.")
+                Log.d(TAG, "Villan Player self-update is disabled by build configuration.")
                 _updateState.value = UpdateState.Idle
                 return@withLock null
             }
@@ -872,7 +872,7 @@ class AppUpdateManager @Inject constructor(
             val release = releaseDto
             if (release == null || release.tagName.isBlank()) {
                 if (manual) {
-                    _updateState.value = UpdateState.Error("No releases available for Krypton Player.")
+                    _updateState.value = UpdateState.Error("No releases available for Villan Player.")
                 } else {
                     _updateState.value = UpdateState.Idle
                 }
@@ -892,7 +892,7 @@ class AppUpdateManager @Inject constructor(
                 return@withLock null
             }
 
-            Log.d(TAG, "Krypton Player update check result: remote=${info.versionName} (code=${info.versionCode}), current=$activeName (code=$activeCode), isNewer=${info.isUpdateAvailable}, asset=${info.fileName}")
+            Log.d(TAG, "Villan Player update check result: remote=${info.versionName} (code=${info.versionCode}), current=$activeName (code=$activeCode), isNewer=${info.isUpdateAvailable}, asset=${info.fileName}")
 
             if (info.isUpdateAvailable) {
                 _updateState.value = UpdateState.Available(info)
@@ -1058,13 +1058,13 @@ class AppUpdateManager @Inject constructor(
 
                 // Download completed, rename .part to .apk
                 if (partFile.renameTo(destFile)) {
-                    _updateState.value = UpdateState.Verifying("Verifying Krypton Player update integrity...")
+                    _updateState.value = UpdateState.Verifying("Verifying Villan Player update integrity...")
                     verifyAndPrepareInstall(destFile, info, asset)
                 } else {
-                    throw IOException("Could not finalize downloaded Krypton Player update package.")
+                    throw IOException("Could not finalize downloaded Villan Player update package.")
                 }
             } catch (e: Exception) {
-                Log.e(TAG, "Download failed for Krypton Player update", e)
+                Log.e(TAG, "Download failed for Villan Player update", e)
                 partFile.delete()
                 if (isActive) {
                     _updateState.value = UpdateState.Error("Download failed: ${e.message}", canRetry = true, info = info)
@@ -1106,7 +1106,7 @@ class AppUpdateManager @Inject constructor(
         if (archivePackageInfo == null || archivePackageInfo.packageName.isNullOrBlank()) {
             apkFile.delete()
             _updateState.value = UpdateState.Error(
-                "Invalid APK package: The downloaded Krypton Player update file could not be parsed.",
+                "Invalid APK package: The downloaded Villan Player update file could not be parsed.",
                 canRetry = false,
                 info = info,
             )
@@ -1128,10 +1128,10 @@ class AppUpdateManager @Inject constructor(
         // Check signing certificates against current Krypton Player signatures
         val signaturesMatch = verifySignatures(archivePackageInfo)
         if (!signaturesMatch) {
-            Log.e(TAG, "Security verification failed: APK signing certificate does not match installed Krypton Player.")
+            Log.e(TAG, "Security verification failed: APK signing certificate does not match installed Villan Player.")
             apkFile.delete()
             _updateState.value = UpdateState.Error(
-                "Security check failed: APK signature does not match Krypton Player. For your security, this update cannot be installed.",
+                "Security check failed: APK signature does not match Villan Player. For your security, this update cannot be installed.",
                 canRetry = false,
                 info = info,
             )
@@ -1293,7 +1293,7 @@ class AppUpdateManager @Inject constructor(
         savePendingInstall(uri, fileToSave)
 
         if (!canRequestPackageInstalls()) {
-            Log.i(TAG, "Install unknown apps permission not granted for Krypton Player. Requesting via multi-tier fallback...")
+            Log.i(TAG, "Install unknown apps permission not granted for Villan Player. Requesting via multi-tier fallback...")
             requestInstallPermission()
             return
         }
@@ -1334,13 +1334,13 @@ class AppUpdateManager @Inject constructor(
             }
 
             context.startActivity(intent)
-            Log.i(TAG, "Successfully launched PackageInstaller for Krypton Player update: $uri")
+            Log.i(TAG, "Successfully launched PackageInstaller for Villan Player update: $uri")
 
             // Once the PackageInstaller is launched successfully, clear pending installation
             // so returning to Krypton Player does not repeatedly trigger installation.
             clearPendingInstall()
         } catch (e: Exception) {
-            Log.e(TAG, "Failed to launch package installer for Krypton Player", e)
+            Log.e(TAG, "Failed to launch package installer for Villan Player", e)
             _updateState.value = UpdateState.Error("Failed to launch installer: ${e.message}")
         }
     }
@@ -1400,7 +1400,7 @@ class AppUpdateManager @Inject constructor(
                             sha256Digest = asset.digest,
                         )
                     }.sortedWith(compareByDescending<ApkAsset> { it.isRecommended }.thenBy { it.abi })
-                    val defaultApkName = if (ver.isNotBlank()) "Krypton-Player-v$ver.apk" else "Krypton-Player.apk"
+                    val defaultApkName = if (ver.isNotBlank()) "Villan-Player-v$ver.apk" else "Villan-Player.apk"
                     list.add(
                         AppUpdateInfo(
                             versionName = ver,
@@ -1421,7 +1421,7 @@ class AppUpdateManager @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error fetching changelog releases for Krypton Player: ${e.message}")
+            Log.w(TAG, "Error fetching changelog releases for Villan Player: ${e.message}")
         }
 
         _changelogReleases.value = list
@@ -1468,7 +1468,7 @@ class AppUpdateManager @Inject constructor(
                 }
             }
         } catch (e: Exception) {
-            Log.w(TAG, "Error fetching GitHub commits for Krypton Player: ${e.message}")
+            Log.w(TAG, "Error fetching GitHub commits for Villan Player: ${e.message}")
         }
 
         _gitHubCommits.value = list

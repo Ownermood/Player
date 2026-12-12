@@ -805,7 +805,7 @@ fun ReelsScreen(
                                 .setDescription(if (currentItem.isImage) "Downloading photo from Telegram Cloud" else "Downloading video from Telegram Cloud")
                                 .setDestinationInExternalPublicDir(
                                     if (currentItem.isImage) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_MOVIES,
-                                    "KryptonPlayer/${currentItem.title}"
+                                    "VillanPlayer/${currentItem.title}"
                                 )
                                 .setAllowedOverMetered(true)
                                 .setAllowedOverRoaming(true)

@@ -309,7 +309,7 @@ internal fun WelcomeHeroStep(
                 ),
         )
 
-        // Layer 5: Top-left editorial header ("Welcome to / Krypton")
+        // Layer 5: Top-left editorial header ("Welcome to / Villan")
         Column(
             modifier = Modifier
                 .align(Alignment.TopStart)

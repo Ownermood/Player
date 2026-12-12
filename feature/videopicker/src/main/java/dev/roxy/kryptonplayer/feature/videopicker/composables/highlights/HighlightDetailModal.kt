@@ -149,7 +149,7 @@ fun HighlightDetailModal(
                                 .clickable {
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
-                                        putExtra(Intent.EXTRA_TEXT, "${highlight.title}\n\nRead more on Krypton Player")
+                                        putExtra(Intent.EXTRA_TEXT, "${highlight.title}\n\nRead more on Villan Player")
                                         type = "text/plain"
                                     }
                                     context.startActivity(Intent.createChooser(sendIntent, "Share Highlight"))

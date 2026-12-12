@@ -5,10 +5,10 @@
 
     <!-- Krypton Onboarding -->
     <string name="onb_welcome_to">Welcome to</string>
-    <string name="onb_brand_name">Krypton</string>
+    <string name="onb_brand_name">Villan</string>
     <string name="onb_lets_watch">Let\'s start watching!</string>
     <string name="onb_tap_anywhere">Tap anywhere to continue</string>
-    <string name="onb_mascot_desc">Krypton Player anime mascot holding a cinema clapperboard</string>
+    <string name="onb_mascot_desc">Villan Player logo</string>
 
     <string name="onb_setup_title">Tailor your cinema</string>
     <string name="onb_setup_subtitle">Disable anything you don\'t like. You can always change these later in Settings.</string>
@@ -20,7 +20,7 @@
     <string name="onb_pref_pip_desc">Keep watching in a floating mini window automatically when switching apps.</string>
 
     <string name="onb_perm_title">Unlock your library</string>
-    <string name="onb_perm_subtitle">Grant permissions so Krypton can index your local videos and show playback controls.</string>
+    <string name="onb_perm_subtitle">Grant permissions so Villan can index your local videos and show playback controls.</string>
     <string name="onb_perm_storage_title">Media &amp; Storage Access</string>
     <string name="onb_perm_storage_desc">Discover and play local videos, folders, and subtitles stored on your device.</string>
     <string name="onb_perm_notif_title">Playback Notifications</string>
@@ -35,8 +35,8 @@
     <string name="onb_perm_skip">Skip for now</string>
 
     <string name="onb_done_title">You\'re good to go</string>
-    <string name="onb_done_subtitle">Welcome to Krypton Player</string>
-    <string name="onb_done_enter">Enter Krypton Player</string>
+    <string name="onb_done_subtitle">Welcome to Villan Player</string>
+    <string name="onb_done_enter">Enter Villan Player</string>
     <string name="onb_next">Next</string>
     <string name="onb_back">Back</string>
     <string name="onb_continue">Continue</string>

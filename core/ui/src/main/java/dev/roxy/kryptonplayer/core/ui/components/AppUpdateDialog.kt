@@ -199,8 +199,8 @@ fun AppUpdateDialog(
                     text = when {
                         isReadyToInstall -> "Update Ready to Install"
                         isDownloading -> "Downloading Update"
-                        isUpToDate -> "Krypton Player is Up to Date"
-                        else -> "Krypton Player v$versionName"
+                        isUpToDate -> "Villan Player is Up to Date"
+                        else -> "Villan Player v$versionName"
                     },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
@@ -216,7 +216,7 @@ fun AppUpdateDialog(
                         isReadyToInstall -> "The update package is ready. Tap install to finish."
                         isDownloading -> "Downloading APK package... Keep app open or background."
                         isUpToDate -> "You are on the latest version. You can reinstall builds or view commit history below."
-                        else -> "A new version of Krypton Player is available with the latest fixes & improvements."
+                        else -> "A new version of Villan Player is available with the latest fixes & improvements."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

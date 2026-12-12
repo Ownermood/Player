@@ -249,7 +249,7 @@ class TelegramDownloadManager @Inject constructor(
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
     private val wakeLock = powerManager?.newWakeLock(
         PowerManager.PARTIAL_WAKE_LOCK,
-        "KryptonPlayer:TelegramDownloadManagerWakeLock"
+        "VillanPlayer:TelegramDownloadManagerWakeLock"
     )?.apply {
         setReferenceCounted(false)
     }
@@ -259,12 +259,12 @@ class TelegramDownloadManager @Inject constructor(
     private val wifiLock = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
         wifiManager?.createWifiLock(
             WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-            "KryptonPlayer:TelegramDownloadManagerWifiLock"
+            "VillanPlayer:TelegramDownloadManagerWifiLock"
         )
     } else {
         wifiManager?.createWifiLock(
             WifiManager.WIFI_MODE_FULL,
-            "KryptonPlayer:TelegramDownloadManagerWifiLock"
+            "VillanPlayer:TelegramDownloadManagerWifiLock"
         )
     }?.apply {
         setReferenceCounted(false)
@@ -406,7 +406,7 @@ class TelegramDownloadManager @Inject constructor(
                     put(MediaStore.MediaColumns.MIME_TYPE, galleryMimeType(video, safeName))
                     put(
                         MediaStore.MediaColumns.RELATIVE_PATH,
-                        "${if (video.isImage) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_MOVIES}/KryptonPlayer",
+                        "${if (video.isImage) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_MOVIES}/VillanPlayer",
                     )
                     put(MediaStore.MediaColumns.IS_PENDING, 1)
                 }
@@ -431,7 +431,7 @@ class TelegramDownloadManager @Inject constructor(
                     Environment.getExternalStoragePublicDirectory(
                         if (video.isImage) Environment.DIRECTORY_PICTURES else Environment.DIRECTORY_MOVIES,
                     ),
-                    "KryptonPlayer",
+                    "VillanPlayer",
                 ).apply { mkdirs() }
                 val destination = File(publicFolder, safeName)
                 writeTo(FileOutputStream(destination))
@@ -516,8 +516,8 @@ class TelegramDownloadManager @Inject constructor(
             listOfNotNull(
                 context.getExternalFilesDir(OFFLINE_FOLDER),
                 File(context.filesDir, OFFLINE_FOLDER),
-                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "KryptonPlayer"),
-                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "KryptonPlayer"),
+                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "VillanPlayer"),
+                File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "VillanPlayer"),
                 File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "ArchPlayer"),
                 File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ArchPlayer")
             ).forEach { dir ->
@@ -640,8 +640,8 @@ class TelegramDownloadManager @Inject constructor(
         val dirs = listOfNotNull(
             context.getExternalFilesDir(OFFLINE_FOLDER),
             File(context.filesDir, OFFLINE_FOLDER),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "KryptonPlayer"),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "KryptonPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "VillanPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "VillanPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "ArchPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ArchPlayer")
         )
@@ -711,8 +711,8 @@ class TelegramDownloadManager @Inject constructor(
         val dirs = listOfNotNull(
             context.getExternalFilesDir(OFFLINE_FOLDER),
             File(context.filesDir, OFFLINE_FOLDER),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "KryptonPlayer"),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "KryptonPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "VillanPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "VillanPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "ArchPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ArchPlayer")
         )
@@ -1601,7 +1601,7 @@ class TelegramDownloadManager @Inject constructor(
                 Log.e(TAG, "TDLib download error", e)
                 tdlibManager.addLog("ERROR", "TDLib download failed for $safeName: ${e.message}")
                 val advice = if (e is DownloadStalledException) {
-                    "Download Stalled: MTProto connection stopped receiving data. Krypton Player cached downloaded parts in TDLib; tap Retry to resume downloading."
+                    "Download Stalled: MTProto connection stopped receiving data. Villan Player cached downloaded parts in TDLib; tap Retry to resume downloading."
                 } else {
                     "TDLib MTProto Error: Unable to download file via Telegram MTProto (${e.message}). Check internet connectivity or network restrictions."
                 }
@@ -1695,7 +1695,7 @@ class TelegramDownloadManager @Inject constructor(
                     connectTimeout = 15000
                     readTimeout = 15000
                     instanceFollowRedirects = false
-                    setRequestProperty("User-Agent", "KryptonPlayer-Downloader/3.0")
+                    setRequestProperty("User-Agent", "VillanPlayer-Downloader/3.0")
                     setRequestProperty("Accept-Encoding", "identity")
                     setRequestProperty("Range", "bytes=0-0")
                 }
@@ -1861,7 +1861,7 @@ class TelegramDownloadManager @Inject constructor(
                                 connectTimeout = 30000
                                 readTimeout = 60000
                                 instanceFollowRedirects = true
-                                setRequestProperty("User-Agent", "KryptonPlayer-Downloader/3.0 (Segmented; +https://github.com/RoxyBasicNeedBot/Krypton-Player)")
+                                setRequestProperty("User-Agent", "VillanPlayer-Downloader/3.0 (Segmented; +https://github.com/Ownermood/Player)")
                                 setRequestProperty("Accept-Encoding", "identity")
                                 setRequestProperty("Range", "bytes=$currentSegStart-$segEnd")
                             }
@@ -2018,7 +2018,7 @@ class TelegramDownloadManager @Inject constructor(
                             connectTimeout = 30000
                             readTimeout = 60000
                             instanceFollowRedirects = false
-                            setRequestProperty("User-Agent", "KryptonPlayer-Downloader/3.0")
+                            setRequestProperty("User-Agent", "VillanPlayer-Downloader/3.0")
                             setRequestProperty("Accept-Encoding", "identity")
                             if (existingBytes > 0) {
                                 setRequestProperty("Range", "bytes=$existingBytes-")
@@ -2186,7 +2186,7 @@ class TelegramDownloadManager @Inject constructor(
                         Log.e(TAG, "Download permanently failed after $maxRetries retries for $safeName", e)
                         val advice = when {
                             e is java.net.SocketTimeoutException || e.cause is java.net.SocketTimeoutException || e.message?.contains("timeout", ignoreCase = true) == true ->
-                                "Connection Stalled / Timeout: The stream stopped responding after $maxRetries retries (likely Telegram Bot API rate limit or Cloudflare Worker duration limit). Krypton Player has saved $currentDownloaded bytes on disk; tap Retry to continue right where it left off."
+                                "Connection Stalled / Timeout: The stream stopped responding after $maxRetries retries (likely Telegram Bot API rate limit or Cloudflare Worker duration limit). Villan Player has saved $currentDownloaded bytes on disk; tap Retry to continue right where it left off."
                             e is java.net.UnknownHostException || e.cause is java.net.UnknownHostException ->
                                 "DNS Resolution Failed: Unable to resolve server hostname (${e.message}). The host may be blocked by your ISP, mobile carrier DNS, or private DNS. Try switching to Wi-Fi, disabling VPN, or changing Android Private DNS to dns.google or 1.1.1.1."
                             e.message?.contains("403") == true ->
@@ -2194,7 +2194,7 @@ class TelegramDownloadManager @Inject constructor(
                             e.message?.contains("404") == true ->
                                 "HTTP 404 Not Found: The requested video was not found or deleted on Telegram."
                             e.message?.contains("Premature") == true || e.message?.contains("cutoff") == true ->
-                                "Connection Interrupted: The stream was cut off before finishing. Krypton Player saved downloaded progress; tap Retry to resume."
+                                "Connection Interrupted: The stream was cut off before finishing. Villan Player saved downloaded progress; tap Retry to resume."
                             e.message?.contains("ENOSPC") == true || e.message?.contains("No space") == true ->
                                 "Device Storage Full: Not enough disk space to store this video."
                             else ->
@@ -2366,8 +2366,8 @@ class TelegramDownloadManager @Inject constructor(
         val dirs = listOfNotNull(
             offlineDir,
             File(context.filesDir, OFFLINE_FOLDER),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "KryptonPlayer"),
-            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "KryptonPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "VillanPlayer"),
+            File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "VillanPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MOVIES), "ArchPlayer"),
             File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES), "ArchPlayer")
         )

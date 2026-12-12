@@ -260,7 +260,7 @@ class UsbCinemaService : Service() {
                 val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager
                 wakeLock = powerManager?.newWakeLock(
                     PowerManager.PARTIAL_WAKE_LOCK,
-                    "KryptonPlayer:UsbCinemaServiceWakeLock"
+                    "VillanPlayer:UsbCinemaServiceWakeLock"
                 )?.apply {
                     setReferenceCounted(false)
                 }
@@ -278,7 +278,7 @@ class UsbCinemaService : Service() {
                 val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
                 wifiLock = wifiManager?.createWifiLock(
                     WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-                    "KryptonPlayer:UsbCinemaServiceWifiLock"
+                    "VillanPlayer:UsbCinemaServiceWifiLock"
                 )?.apply {
                     setReferenceCounted(false)
                 }

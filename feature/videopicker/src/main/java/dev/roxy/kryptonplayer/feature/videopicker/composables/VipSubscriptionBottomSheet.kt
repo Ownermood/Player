@@ -159,7 +159,7 @@ fun VipSubscriptionBottomSheet(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Krypton Player VIP",
+                            text = "Villan Player VIP",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -401,20 +401,16 @@ private fun FeatureRow(text: String) {
 }
 
 private fun launchUpiPayment(context: Context, plan: VipPlan, packageName: String?) {
+    // Villan Player: no in-app UPI payee. VIP requests go through the Villan community.
     try {
-        val upiUri = Uri.parse(
-            "upi://pay?pa=kryptonplayer.vip@upi&pn=Krypton%20Player%20VIP&am=${plan.amount}&cu=INR&tn=VIP%20Subscription%20${plan.duration}"
-        )
-        val intent = Intent(Intent.ACTION_VIEW, upiUri).apply {
-            if (!packageName.isNullOrBlank()) {
-                setPackage(packageName)
-            }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/VillanCommunity")).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK
         }
         context.startActivity(intent)
     } catch (e: Exception) {
         Toast.makeText(
             context,
-            "Could not open UPI app. You can also pay via QR code.",
+            "Join t.me/VillanCommunity for VIP access.",
             Toast.LENGTH_SHORT
         ).show()
     }

@@ -143,7 +143,7 @@ fun NavGraphBuilder.mediaNavGraph(
                     .setTitle(item.name)
                     .setDescription("Downloading image from Telegram Cloud")
                     .setNotificationVisibility(android.app.DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                    .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_PICTURES, "KryptonPlayer/${item.name}")
+                    .setDestinationInExternalPublicDir(android.os.Environment.DIRECTORY_PICTURES, "VillanPlayer/${item.name}")
                     .setAllowedOverMetered(true)
                     .setAllowedOverRoaming(true)
                 try {

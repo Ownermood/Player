@@ -94,7 +94,7 @@ object AppLogCollector {
         }
 
         return DeviceSpecs(
-            appName = "Krypton Player",
+            appName = "Villan Player",
             packageName = pkgName,
             versionName = verName,
             versionCode = verCode,

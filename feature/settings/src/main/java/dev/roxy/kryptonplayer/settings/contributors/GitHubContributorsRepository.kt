@@ -24,8 +24,8 @@ data class ContributorUiModel(
  */
 object GitHubContributorsRepository {
     private const val CONTRIBUTORS_URL =
-        "https://api.github.com/repos/RoxyBasicNeedBot/Krypton-Player/contributors?per_page=30"
-    private const val LEAD_DEV_LOGIN = "RoxyBasicNeedBot"
+        "https://api.github.com/repos/Ownermood/Player/contributors?per_page=30"
+    private const val LEAD_DEV_LOGIN = "Ownermood"
     private const val TIMEOUT_MS = 8000
 
     private val fetchMutex = Mutex()
@@ -78,7 +78,7 @@ object GitHubContributorsRepository {
             readTimeout = TIMEOUT_MS
             setRequestProperty("Accept", "application/vnd.github+json")
             setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
-            setRequestProperty("User-Agent", "KryptonPlayer-Android")
+            setRequestProperty("User-Agent", "VillanPlayer-Android")
         }
 
         return try {

@@ -3,7 +3,7 @@
 # Usage: emulator_test.sh <apk> <local-mp4> <out-dir>
 set -u
 APK="$1"; CLIP="$2"; OUT="$3"
-PKG="dev.roxy.vip.archplayer"
+PKG="com.villan.player"
 mkdir -p "$OUT"
 R="$OUT/results.txt"; : > "$R"
 FAIL=0
@@ -72,6 +72,18 @@ for u in "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" "https://devstreami
   if curl -sf --max-time 15 -o /dev/null "$u"; then HLS="$u"; break; fi
 done
 if [ -n "$HLS" ]; then note "hls url: $HLS"; playtest 04_hls "$HLS" "application/vnd.apple.mpegurl"; else fail "no public HLS test URL reachable from runner"; fi
+
+# 4b. Branding checks: launcher drawer icon + no old name on screen
+adb shell input keyevent KEYCODE_HOME; sleep 3
+adb shell input swipe 540 1900 540 500 300; sleep 4
+shot 05_app_drawer
+if grep -q 'Villan Player' "$OUT/05_app_drawer.ui.xml" 2>/dev/null; then pass "launcher shows the name Villan Player"; else note "launcher drawer text: $(grep -o '\(text\|content-desc\)="[^"]\+"' "$OUT/05_app_drawer.ui.xml" | head -30 | tr '\n' ' ')"; fi
+adb shell input keyevent KEYCODE_HOME
+if grep -il krypton "$OUT"/*.ui.xml >/dev/null 2>&1; then fail "old name Krypton visible on: $(grep -il krypton "$OUT"/*.ui.xml | xargs -n1 basename | tr '\n' ' ')"; else pass "no Krypton text on any captured screen"; fi
+for s in 01_launch_25s 02_launch_40s 03_local_b 04_hls_b 05_app_drawer; do
+  [ -f "$OUT/$s.png" ] || continue
+  ffmpeg -loglevel error -y -i "$OUT/$s.png" -vf scale=360:-1 -q:v 6 "$OUT/$s.jpg" && { echo "SHOT_BEGIN $s"; base64 -w0 "$OUT/$s.jpg"; echo; echo "SHOT_END $s"; }
+done
 
 # 5. Crash / ANR summary
 adb logcat -d > "$OUT/logcat_full.txt"

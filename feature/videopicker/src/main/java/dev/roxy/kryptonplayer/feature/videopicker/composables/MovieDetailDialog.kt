@@ -447,10 +447,10 @@ class MovieDetailViewModel @Inject constructor(
 
     fun saveFrameToDevice(still: MediaStill, title: String, context: Context) {
         viewModelScope.launch {
-            Toast.makeText(context, "Saving frame to Pictures/KryptonPlayer/Frames...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "Saving frame to Pictures/VillanPlayer/Frames...", Toast.LENGTH_SHORT).show()
             val result = tmdbRepository.saveImageToFramesFolder(still.fullUrl, title, context)
             if (result.isSuccess) {
-                Toast.makeText(context, "Saved to Pictures/KryptonPlayer/Frames!", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Saved to Pictures/VillanPlayer/Frames!", Toast.LENGTH_LONG).show()
             } else {
                 Toast.makeText(context, "Failed to save frame: ${result.exceptionOrNull()?.message}", Toast.LENGTH_SHORT).show()
             }

@@ -139,7 +139,7 @@ class WearControlListenerService : WearableListenerService() {
             val currentItem = snapshot?.currentItem
             val title = currentItem?.title?.takeIf { it.isNotBlank() }
                 ?: currentItem?.mediaId?.takeIf { it.isNotBlank() }
-                ?: "Krypton Player"
+                ?: "Villan Player"
             val isPlaying = snapshot?.isPlaying ?: false
             val positionMs = snapshot?.currentPositionMs?.coerceAtLeast(0L) ?: 0L
             val durationMs = snapshot?.durationMs?.takeIf { it > 0L } ?: 0L

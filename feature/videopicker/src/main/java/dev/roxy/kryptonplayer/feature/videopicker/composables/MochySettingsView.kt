@@ -107,8 +107,8 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val GITHUB_REPO_URL = "https://github.com/RoxyBasicNeedBot/Krypton-Player"
-private const val TELEGRAM_URL = "https://t.me/KryptonPlayer"
+private const val GITHUB_REPO_URL = "https://github.com/Ownermood/Player"
+private const val TELEGRAM_URL = "https://t.me/VillanCommunity"
 private const val NEXT_PLAYER_REPO_URL = "https://github.com/anilbeesetti/nextplayer"
 private const val AGPL_V3_URL = "https://www.gnu.org/licenses/agpl-3.0.html"
 
@@ -133,7 +133,7 @@ fun MochySettingsView(
     onWatchlistClick: () -> Unit = {},
     onReplayOnboarding: () -> Unit = {},
     modifier: Modifier = Modifier,
-    userName: String = "Roxy",
+    userName: String = "Villan",
     userPhone: String = "VIP Member",
     appUpdateManager: AppUpdateManager? = null,
 ) {
@@ -302,7 +302,7 @@ fun MochySettingsView(
                 )
                 Spacer(modifier = Modifier.height(2.dp))
                 Text(
-                    text = "Krypton Player $displayVersionName",
+                    text = "Villan Player $displayVersionName",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -660,7 +660,7 @@ fun MochySettingsView(
         // ==========================================
         // 8. About Krypton Player Group
         // ==========================================
-        SettingsGroup(title = "About Krypton Player") {
+        SettingsGroup(title = "About Villan Player") {
             val versionSubtitle = when (val state = updateState) {
                 is UpdateState.Checking -> "Checking for updates..."
                 is UpdateState.Available -> {
@@ -827,7 +827,7 @@ fun MochySettingsView(
                             showUpdateSheet = true
                         }
                         is UpdateState.UpToDate -> {
-                            Toast.makeText(context, "Krypton Player $displayVersionName is up to date!", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(context, "Villan Player $displayVersionName is up to date!", Toast.LENGTH_SHORT).show()
                             scope.launch {
                                 val res = resolvedUpdateManager.checkForUpdates(manual = true)
                                 if (res?.isUpdateAvailable == true) {
@@ -846,7 +846,7 @@ fun MochySettingsView(
                                     activeUpdateInfo = res
                                     showUpdateSheet = true
                                 } else if (resolvedUpdateManager.updateState.value is UpdateState.UpToDate) {
-                                    Toast.makeText(context, "Krypton Player $displayVersionName is up to date!", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, "Villan Player $displayVersionName is up to date!", Toast.LENGTH_SHORT).show()
                                 } else if (resolvedUpdateManager.updateState.value is UpdateState.Error) {
                                     val errMsg = (resolvedUpdateManager.updateState.value as UpdateState.Error).message
                                     Toast.makeText(context, errMsg.ifBlank { "Could not check for updates" }, Toast.LENGTH_SHORT).show()
@@ -899,7 +899,7 @@ fun MochySettingsView(
 
             SettingsRowItem(
                 title = "Telegram Community",
-                subtitle = "Join @KryptonPlayer for support & releases",
+                subtitle = "Join @VillanCommunity for support & releases",
                 icon = Icons.Rounded.Cloud,
                 iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1033,7 +1033,7 @@ fun MochySettingsView(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Krypton Player is free and open-source software licensed under the GNU Affero General Public License v3.0 (AGPLv3).",
+                        text = "Villan Player is free and open-source software licensed under the GNU Affero General Public License v3.0 (AGPLv3).",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1072,7 +1072,7 @@ fun MochySettingsView(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text(
-                        text = "Krypton Player is an enhanced open-source media player based on Next Player by Anil Beesetti.",
+                        text = "Villan Player is an enhanced open-source media player based on Next Player by Anil Beesetti.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurface
                     )
@@ -1108,7 +1108,7 @@ fun MochySettingsView(
             versionCode = 0,
             changelog = "",
             downloadUrl = "",
-            fileName = "Krypton-Player.apk",
+            fileName = "Villan-Player.apk",
             fileSize = 0L,
             isUpdateAvailable = true,
         )

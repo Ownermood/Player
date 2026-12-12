@@ -62,7 +62,7 @@ fun TelegramBoostBottomSheet(
     val boostUrl = if (!cleanUsername.isNullOrEmpty()) {
         "https://t.me/boost/$cleanUsername"
     } else {
-        "https://t.me/boost/kryptonplayerbot"
+        "https://t.me/boost/VillanCommunity"
     }
 
     var copiedToClipboard by remember { mutableStateOf(false) }
@@ -419,7 +419,7 @@ fun TelegramBoostBottomSheet(
             TextButton(
                 onClick = {
                     try {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/kryptonplayerbot?start=learn")).apply {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/VillanCommunity")).apply {
                             flags = Intent.FLAG_ACTIVITY_NEW_TASK
                         }
                         context.startActivity(intent)

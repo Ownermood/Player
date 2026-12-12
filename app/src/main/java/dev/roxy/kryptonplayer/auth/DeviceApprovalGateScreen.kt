@@ -1029,19 +1029,19 @@ fun DeviceApprovalGateScreen(
                         // Terms of Service Content
                         LegalSection(
                             title = "1. Acceptance of Terms",
-                            content = "By downloading, installing, or creating an account on Krypton Player, you agree to be bound by these Terms of Service. If you do not agree, please do not use the application.",
+                            content = "By downloading, installing, or creating an account on Villan Player, you agree to be bound by these Terms of Service. If you do not agree, please do not use the application.",
                             textPrimary = textPrimary,
                             textSecondary = textSecondary
                         )
                         LegalSection(
                             title = "2. Media Playback & Local Library",
-                            content = "Krypton Player is designed as an offline and cloud-enabled media player. You retain full ownership and responsibility for the media files you store, index, or stream. Krypton Player does not host, distribute, or license any copyrighted video or audio content.",
+                            content = "Villan Player is designed as an offline and cloud-enabled media player. You retain full ownership and responsibility for the media files you store, index, or stream. Villan Player does not host, distribute, or license any copyrighted video or audio content.",
                             textPrimary = textPrimary,
                             textSecondary = textSecondary
                         )
                         LegalSection(
                             title = "3. User Accounts & Security",
-                            content = "You are responsible for maintaining the confidentiality of your authentication credentials. Krypton Player allows authentication via Google, GitHub, and Email for seamless sync of bookmarks and playback preferences.",
+                            content = "You are responsible for maintaining the confidentiality of your authentication credentials. Villan Player allows authentication via Google, GitHub, and Email for seamless sync of bookmarks and playback preferences.",
                             textPrimary = textPrimary,
                             textSecondary = textSecondary
                         )
@@ -1053,7 +1053,7 @@ fun DeviceApprovalGateScreen(
                         )
                         LegalSection(
                             title = "5. Limitation of Liability",
-                            content = "Krypton Player is provided on an 'AS IS' and 'AS AVAILABLE' basis without warranties of any kind. Developers shall not be liable for any direct or indirect loss resulting from software usage.",
+                            content = "Villan Player is provided on an 'AS IS' and 'AS AVAILABLE' basis without warranties of any kind. Developers shall not be liable for any direct or indirect loss resulting from software usage.",
                             textPrimary = textPrimary,
                             textSecondary = textSecondary
                         )
@@ -1061,7 +1061,7 @@ fun DeviceApprovalGateScreen(
                         // Privacy Policy Content
                         LegalSection(
                             title = "1. Privacy-First Commitment",
-                            content = "Your privacy is our core priority. Krypton Player does not sell, lease, or monetize your personal information or media playback data.",
+                            content = "Your privacy is our core priority. Villan Player does not sell, lease, or monetize your personal information or media playback data.",
                             textPrimary = textPrimary,
                             textSecondary = textSecondary
                         )

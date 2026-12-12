@@ -109,6 +109,6 @@ jobs:
           cp app-universal-release.apk Player-universal.apk
           gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
             --title "Player test build ${{ github.run_number }}" \
-            --notes "Test build from branch ${GITHUB_REF_NAME} (${GITHUB_SHA::7}), built from build run ${{ needs.emulator-test.outputs.run }}. Passed the emulator smoke test (install, open, local video, HLS stream, no crash). Signed with a throwaway test key: uninstall the previous build before installing. Based on Krypton Player (AGPL-3.0); source is this repository." \
+            --notes "Test build from branch ${GITHUB_REF_NAME} (${GITHUB_SHA::7}), built from build run ${{ needs.emulator-test.outputs.run }}. Passed the emulator smoke test (install, open, local video, HLS stream, no crash). Signed with a throwaway test key: uninstall the previous build before installing. Villan Player, based on Krypton Player by RoxyBasicNeedBot (AGPL-3.0); source is this repository." \
             Player-arm64-v8a.apk Player-armeabi-v7a.apk Player-universal.apk
           gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.url)"'

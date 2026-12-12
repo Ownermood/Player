@@ -267,7 +267,7 @@ fun MochyFloatingMascotStage(
         ) {
             Icon(
                 painter = painterResource(id = R.drawable.ic_launcher_monochrome),
-                contentDescription = "Krypton Hub Emblem",
+                contentDescription = "Villan Hub Emblem",
                 tint = Color.White,
                 modifier = Modifier.size(size * 0.44f),
             )

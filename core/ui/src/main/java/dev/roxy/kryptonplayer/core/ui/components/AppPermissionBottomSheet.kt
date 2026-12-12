@@ -100,7 +100,7 @@ fun AppPermissionBottomSheet(
         isRePermission && type == AppPermissionType.NOTIFICATION ->
             "Notifications were previously declined. To show playback controls on your lock screen, please enable notifications in device settings."
         type == AppPermissionType.STORAGE ->
-            "To discover, index, and play your local videos, movies, and audio files, Krypton Player needs access to your media storage."
+            "To discover, index, and play your local videos, movies, and audio files, Villan Player needs access to your media storage."
         else ->
             "Stay in control with lock screen media controls, background download progress, and timely update alerts."
     }
@@ -205,7 +205,7 @@ fun AppPermissionBottomSheet(
                         PermissionStepRow(
                             stepNumber = "1",
                             title = "Open App Settings",
-                            description = "Tap the button below to jump directly into Android's app permissions for Krypton Player.",
+                            description = "Tap the button below to jump directly into Android's app permissions for Villan Player.",
                             accentColor = accentBlue,
                             textPrimary = textPrimary,
                             textSecondary = textSecondary

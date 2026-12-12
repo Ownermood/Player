@@ -336,7 +336,7 @@ fun DownloadErrorDiagnosticsDialog(
                 FilledTonalButton(
                     onClick = {
                         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                        val clip = ClipData.newPlainText("Krypton Player Download Diagnostic Logs", diagnosticSummary)
+                        val clip = ClipData.newPlainText("Villan Player Download Diagnostic Logs", diagnosticSummary)
                         clipboard.setPrimaryClip(clip)
                         Toast.makeText(context, "Diagnostic logs copied to clipboard!", Toast.LENGTH_SHORT).show()
                     },

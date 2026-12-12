@@ -275,7 +275,7 @@ fun UpdateBottomSheet(
                                         isError -> (updateState as? UpdateState.Error)?.message ?: "An error occurred during update"
                                         isVerifying -> "Checking APK cryptographic integrity"
                                         isDownloading -> if (downloadSpeed > 0) formatSpeed(downloadSpeed) else "Transferring package"
-                                        else -> "Krypton Player v${info.versionName}"
+                                        else -> "Villan Player v${info.versionName}"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = Color.White.copy(alpha = 0.65f),

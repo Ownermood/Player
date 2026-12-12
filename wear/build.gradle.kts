@@ -10,7 +10,7 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "dev.roxy.vip.archplayer"
+        applicationId = "com.villan.player"
         minSdk = 30
         targetSdk = 37
         versionCode = 57

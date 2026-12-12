@@ -443,7 +443,7 @@ private fun BlurPreviewStage(
                                 ),
                         )
                         Text(
-                            text = "Krypton",
+                            text = "Villan",
                             style = MaterialTheme.typography.labelMedium.copy(
                                 fontSize = 11.sp,
                                 fontWeight = FontWeight.SemiBold,
@@ -1577,7 +1577,7 @@ private fun AppearanceDialogs(
             },
             text = {
                 Text(
-                    text = "Krypton Player needs to restart for the new navigation bar layout to take effect cleanly.",
+                    text = "Villan Player needs to restart for the new navigation bar layout to take effect cleanly.",
                 )
             },
             confirmButton = {

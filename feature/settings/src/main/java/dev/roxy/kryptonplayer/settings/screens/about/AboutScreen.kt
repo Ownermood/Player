@@ -134,8 +134,8 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private const val GITHUB_REPO_URL = "https://github.com/RoxyBasicNeedBot/Krypton-Player"
-private const val TELEGRAM_URL = "https://t.me/KryptonPlayer"
+private const val GITHUB_REPO_URL = "https://github.com/Ownermood/Player"
+private const val TELEGRAM_URL = "https://t.me/VillanCommunity"
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -276,7 +276,7 @@ fun AboutScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                 ) {
                     Text(
-                        text = "Krypton Player is running the latest release.",
+                        text = "Villan Player is running the latest release.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MochiSettingsColors.TextSecondary,
                         textAlign = TextAlign.Center,
@@ -474,7 +474,7 @@ fun AboutScreen(
     val updateSubtitle = when (val state = updateState) {
         is UpdateState.Checking -> "Checking for updates..."
         is UpdateState.Available -> "Version ${state.info.versionName} available — Tap to download"
-        is UpdateState.UpToDate -> "Krypton Player is up to date (v$currentVersionName)"
+        is UpdateState.UpToDate -> "Villan Player is up to date (v$currentVersionName)"
         is UpdateState.Downloading -> "Downloading update: ${state.progress}%"
         is UpdateState.ReadyToInstall -> "Update downloaded — Tap to install"
         is UpdateState.Error -> "Check failed: ${state.message} — Tap to retry"
@@ -565,7 +565,7 @@ fun AboutScreen(
                                 ),
                                 AboutRowItem(
                                     title = "Open-Source Ecosystem",
-                                    subtitle = "Built with libmpv, mpvRx, FFmpeg & Material 3",
+                                    subtitle = "Based on Krypton Player by RoxyBasicNeedBot, AGPL v3",
                                     iconRes = R.drawable.ic_launcher_monochrome,
                                     testTag = "about_ecosystem_credits",
                                     onClick = onLibrariesClick,
@@ -644,14 +644,14 @@ fun AboutScreen(
                             items = listOf(
                                 AboutRowItem(
                                     title = "Telegram Community",
-                                    subtitle = "Join @KryptonPlayer for support & discussion",
+                                    subtitle = "Join @VillanCommunity for support & discussion",
                                     iconRes = R.drawable.mochy_ic_support,
                                     testTag = "about_telegram",
                                     onClick = { uriHandler.openUriOrToast(TELEGRAM_URL, context) },
                                 ),
                                 AboutRowItem(
-                                    title = "Support Krypton Player",
-                                    subtitle = "Star the repository & follow releases on GitHub",
+                                    title = "Villan Player Source Code",
+                                    subtitle = "Open source under AGPL v3 at github.com/Ownermood/Player",
                                     lottieRes = R.raw.heart,
                                     testTag = "about_support_github",
                                     onClick = { uriHandler.openUriOrToast(GITHUB_REPO_URL, context) },
@@ -667,7 +667,7 @@ fun AboutScreen(
                             items = listOf(
                                 AboutRowItem(
                                     title = stringResource(id = R.string.libraries),
-                                    subtitle = "Open-source libraries & licenses used in Krypton Player",
+                                    subtitle = "Open-source libraries & licenses used in Villan Player",
                                     iconRes = R.drawable.mochy_ic_license,
                                     testTag = "about_libraries",
                                     onClick = onLibrariesClick,
@@ -873,7 +873,7 @@ private fun LeadDeveloperCard(
                 horizontalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 AsyncImage(
-                    model = "https://github.com/RoxyBasicNeedBot.png?size=160",
+                    model = R.drawable.dev_profile,
                     placeholder = painterResource(id = R.drawable.dev_profile),
                     error = painterResource(id = R.drawable.dev_profile),
                     contentDescription = "Lead Developer Profile",
@@ -1801,7 +1801,7 @@ private fun AboutContributorsSheetContent(
                         }
                     }
                     Text(
-                        text = "RoxyBasicNeedBot/Krypton-Player",
+                        text = "Ownermood/Player",
                         style = MaterialTheme.typography.bodySmall,
                         color = MochiSettingsColors.TextSecondary,
                     )
@@ -1959,9 +1959,9 @@ private fun AboutContributorsSheetContent(
                                     )
                                     Text(
                                         text = if (contributor.isLeadDev) {
-                                            "Lead Developer & Maintainer — Ranked #$rank on RoxyBasicNeedBot/Krypton-Player with $commitLabel."
+                                            "Lead Developer & Maintainer — Ranked #$rank on Ownermood/Player with $commitLabel."
                                         } else {
-                                            "Community Contributor — Ranked #$rank on RoxyBasicNeedBot/Krypton-Player with $commitLabel."
+                                            "Community Contributor — Ranked #$rank on Ownermood/Player with $commitLabel."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MochiSettingsColors.TextSecondary,

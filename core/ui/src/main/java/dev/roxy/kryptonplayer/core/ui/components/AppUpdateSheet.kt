@@ -207,7 +207,7 @@ fun AppUpdateSheet(
     onInstall: () -> Unit,
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
-    appTitle: String = "Krypton Player Update",
+    appTitle: String = "Villan Player Update",
     onDownloadAsset: ((ApkAsset) -> Unit)? = null,
     onCancelDownload: (() -> Unit)? = null,
     onRemindLater: (() -> Unit)? = null,

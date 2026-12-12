@@ -198,7 +198,7 @@ fun MochyOnboardingWizard(
 
     // Dynamic Username - fully synchronized with SharedPreferences
     var username by remember {
-        mutableStateOf(prefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Roxy")
+        mutableStateOf(prefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Villan")
     }
 
     // Working Profile Photo - persisted via ProfileStore
@@ -250,7 +250,7 @@ fun MochyOnboardingWizard(
 
     fun handleComplete() {
         prefs.edit()
-            .putString("username", username.trim().ifEmpty { "Roxy" })
+            .putString("username", username.trim().ifEmpty { "Villan" })
             .putString("card_number", cardNumber)
             .putString("joined_text", joinedText)
             .putBoolean("disable_blur", disableBlur)
@@ -307,7 +307,7 @@ fun MochyOnboardingWizard(
                     cardNumber = cardNumber,
                     joinedText = joinedText,
                     onNext = {
-                        prefs.edit().putString("username", username.trim().ifEmpty { "Roxy" }).apply()
+                        prefs.edit().putString("username", username.trim().ifEmpty { "Villan" }).apply()
                         go(Step.Hello)
                     },
                 )
@@ -584,7 +584,7 @@ private fun ProfilePage(
         title = "Let's create your profile!",
         footer = {
             Text(
-                text = "Krypton Player will never store your data online!",
+                text = "Villan Player will never store your data online!",
                 color = Onb.Faint,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
@@ -1107,7 +1107,7 @@ internal fun ProfileIdCard(
     onPhotoClick: (() -> Unit)? = null,
     onClick: (() -> Unit)? = null,
 ) {
-    val name = username.trim().ifEmpty { "Roxy" }
+    val name = username.trim().ifEmpty { "Villan" }
     val shape = RoundedCornerShape(22.dp)
     val bodyText = if (silver) Color(0xFF111114) else Color.White
     val mutedText = if (silver) Color(0xFF3A3A40) else Color(0xFFB5B5B5)

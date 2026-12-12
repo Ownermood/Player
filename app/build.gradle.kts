@@ -51,7 +51,7 @@ android {
     defaultConfig {
         minSdk = libs.versions.android.minSdk.get().toInt()
         targetSdk = libs.versions.android.targetSdk.get().toInt()
-        applicationId = "dev.roxy.vip.archplayer"
+        applicationId = "com.villan.player"
         val envVersionCode = System.getenv("APP_VERSION_CODE")?.toIntOrNull()
         val envVersionName = System.getenv("APP_VERSION_NAME")?.takeIf { it.isNotBlank() }
         versionCode = envVersionCode ?: 57

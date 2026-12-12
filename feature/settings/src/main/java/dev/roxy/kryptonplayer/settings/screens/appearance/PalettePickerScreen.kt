@@ -117,7 +117,7 @@ fun PalettePickerScreen(
                 .padding(horizontal = 14.dp),
         ) {
             Text(
-                text = "Choose from carefully curated color presets to personalize Krypton Player. Selecting a preset changes the accent across the app.",
+                text = "Choose from carefully curated color presets to personalize Villan Player. Selecting a preset changes the accent across the app.",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MochiSettingsColors.TextSecondary,
                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 14.dp),

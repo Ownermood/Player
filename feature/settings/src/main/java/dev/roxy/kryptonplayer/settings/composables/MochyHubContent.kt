@@ -176,7 +176,7 @@ fun MochyHubContent(
     val profilePrefs = remember { context.getSharedPreferences("krypton_profile_prefs", Context.MODE_PRIVATE) }
     var profilePicUri by remember { mutableStateOf(profilePrefs.getString("profile_pic_uri", null)) }
     var currentUsername by remember {
-        mutableStateOf(profilePrefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Roxy")
+        mutableStateOf(profilePrefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Villan")
     }
 
     DisposableEffect(profilePrefs) {
@@ -184,7 +184,7 @@ fun MochyHubContent(
             if (key == "profile_pic_uri") {
                 profilePicUri = prefs.getString("profile_pic_uri", null)
             } else if (key == "username") {
-                currentUsername = prefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Roxy"
+                currentUsername = prefs.getString("username", null)?.takeIf { it.isNotBlank() } ?: "Villan"
             }
         }
         profilePrefs.registerOnSharedPreferenceChangeListener(listener)
@@ -244,7 +244,7 @@ fun MochyHubContent(
             },
             onDismiss = { showEditProfileDialog = false },
             onSaveName = { newName ->
-                val cleanName = newName.trim().ifBlank { "Roxy" }
+                val cleanName = newName.trim().ifBlank { "Villan" }
                 currentUsername = cleanName
                 profilePrefs.edit().putString("username", cleanName).apply()
                 showEditProfileDialog = false
@@ -678,7 +678,7 @@ private fun MochyHeroStageCard(
                     } else {
                         Icon(
                             painter = painterResource(id = R.drawable.ic_launcher_monochrome),
-                            contentDescription = "Krypton Player Logo",
+                            contentDescription = "Villan Player Logo",
                             tint = Color.White,
                             modifier = Modifier.size(44.dp),
                         )
@@ -1069,7 +1069,7 @@ private fun HubContributorsBottomSheetContent(
                     ) {
                         AsyncImage(
                             model = leadContributor?.avatarUrl
-                                ?: "https://github.com/RoxyBasicNeedBot.png?size=160",
+                                ?: R.drawable.dev_profile,
                             placeholder = painterResource(id = R.drawable.dev_profile),
                             error = painterResource(id = R.drawable.dev_profile),
                             contentDescription = developerName,
@@ -1103,7 +1103,7 @@ private fun HubContributorsBottomSheetContent(
                                 HubMetaPill(text = "CREATOR & LEAD")
                             }
                             Text(
-                                text = "@RoxyBasicNeedBot • Core Engine, AMOLED UI, Telegram Cloud & libmpv Architecture",
+                                text = "@VillanCommunity • Villan Player",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MochiSettingsColors.TextSecondary,
                             )
@@ -1366,9 +1366,9 @@ private fun HubExpandableContributorCard(
                     )
                     Text(
                         text = if (contributor.isLeadDev) {
-                            "Lead Developer & Core Architect — Ranked #$rank on RoxyBasicNeedBot/Krypton-Player with $commitText."
+                            "Lead Developer & Core Architect — Ranked #$rank on Ownermood/Player with $commitText."
                         } else {
-                            "Open-Source Community Contributor — Ranked #$rank on RoxyBasicNeedBot/Krypton-Player with $commitText."
+                            "Open-Source Community Contributor — Ranked #$rank on Ownermood/Player with $commitText."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MochiSettingsColors.TextSecondary,
@@ -1456,7 +1456,7 @@ private fun HubOurContributorsCard(
                             color = MochiSettingsColors.TextPrimary,
                         )
                         Text(
-                            text = "RoxyBasicNeedBot/Krypton-Player",
+                            text = "Ownermood/Player",
                             style = MaterialTheme.typography.bodySmall,
                             fontSize = 11.sp,
                             color = MochiSettingsColors.TextSecondary,
@@ -2143,7 +2143,7 @@ private fun HubLeadDeveloperCard(
                             ),
                     )
                     AsyncImage(
-                        model = "https://github.com/RoxyBasicNeedBot.png?size=160",
+                        model = R.drawable.dev_profile,
                         placeholder = painterResource(id = R.drawable.dev_profile),
                         error = painterResource(id = R.drawable.dev_profile),
                         contentDescription = "Lead Developer",

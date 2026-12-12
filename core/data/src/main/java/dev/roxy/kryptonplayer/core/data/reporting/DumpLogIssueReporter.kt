@@ -53,7 +53,7 @@ sealed interface DumpLogSubmitResult {
 object DumpLogIssueReporter {
 
     private const val DUMP_LOG_RELAY_URL = "https://agni-core.agni-dev-core.workers.dev/issues/dump-log"
-    private const val GITHUB_NEW_ISSUE_URL = "https://github.com/RoxyBasicNeedBot/Krypton-Player/issues/new"
+    private const val GITHUB_NEW_ISSUE_URL = "https://github.com/Ownermood/Player/issues/new"
     private const val CLIENT_HEADER_VALUE = "krypton-player-android"
     private const val LOGCAT_PREVIEW_LIMIT = 1500
     private const val MAX_TITLE_CHARS = 180
@@ -137,7 +137,7 @@ object DumpLogIssueReporter {
         val cleanTitle = LogSanitizer.sanitize(title)
             .replace(Regex("[\\r\\n]+"), " ")
             .trim()
-            .ifBlank { "[$cleanCategory] Krypton Player Bug Report" }
+            .ifBlank { "[$cleanCategory] Villan Player Bug Report" }
             .take(MAX_TITLE_CHARS)
 
         val bundle = collectPreview(
@@ -192,7 +192,7 @@ object DumpLogIssueReporter {
                     .url(targetUrl)
                     .header("Content-Type", "application/json")
                     .header("X-Agni-Client", CLIENT_HEADER_VALUE)
-                    .header("User-Agent", "KryptonPlayer-Android/$safeVersionForHeader")
+                    .header("User-Agent", "VillanPlayer-Android/$safeVersionForHeader")
 
                 if (configuredWorkerBase != null && index == 0 && NetworkConfig.CLIENT_KEY.isNotBlank()) {
                     requestBuilder.header("X-Arch-Client-Key", NetworkConfig.CLIENT_KEY)

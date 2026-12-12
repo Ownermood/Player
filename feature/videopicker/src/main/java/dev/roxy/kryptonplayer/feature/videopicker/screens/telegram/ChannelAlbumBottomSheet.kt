@@ -221,7 +221,7 @@ fun AlbumGridItem(
             } else {
                 android.os.Environment.getExternalStoragePublicDirectory(android.os.Environment.DIRECTORY_PICTURES)
             }
-            val primaryPublic = java.io.File(dir, "KryptonPlayer/$fileName")
+            val primaryPublic = java.io.File(dir, "VillanPlayer/$fileName")
             val legacyPublic = java.io.File(dir, "ArchPlayer/$fileName")
             val publicFile = if (primaryPublic.exists()) primaryPublic else legacyPublic
             val expectedSize = item.fileSize ?: video?.size ?: -1L

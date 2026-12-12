@@ -332,8 +332,8 @@ class PlayerService : MediaBrowserServiceCompat() {
     private fun updateMediaSessionState(snapshot: PlaybackStateSnapshot) {
         val currentItem = snapshot.currentItem
         val metadata = MediaMetadataCompat.Builder()
-            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentItem?.title?.ifBlank { "Krypton Player" } ?: "Krypton Player")
-            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentItem?.artist ?: "Krypton Player")
+            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, currentItem?.title?.ifBlank { "Villan Player" } ?: "Villan Player")
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, currentItem?.artist ?: "Villan Player")
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, snapshot.durationMs)
             .build()
         mediaSession.setMetadata(metadata)
@@ -403,7 +403,7 @@ class PlayerService : MediaBrowserServiceCompat() {
 
         return NotificationCompat.Builder(this, NOTIFICATION_CHANNEL_ID)
             .setSmallIcon(coreUiR.drawable.ic_launcher_monochrome)
-            .setContentTitle(item?.title?.ifBlank { "Krypton Player" } ?: "Krypton Player")
+            .setContentTitle(item?.title?.ifBlank { "Villan Player" } ?: "Villan Player")
             .setContentText(item?.artist ?: "libmpv Playback")
             .setContentIntent(contentIntent)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)

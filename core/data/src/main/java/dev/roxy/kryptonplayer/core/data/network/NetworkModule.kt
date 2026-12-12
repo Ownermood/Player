@@ -45,7 +45,7 @@ object NetworkModule {
                     ?: android.provider.Settings.Secure.getString(context.contentResolver, android.provider.Settings.Secure.ANDROID_ID)
                     ?: ""
                 val builder = original.newBuilder()
-                    .header("User-Agent", "KryptonPlayer/1.0 (Linux; Android 14; Mobile)")
+                    .header("User-Agent", "VillanPlayer/1.0 (Linux; Android 14; Mobile)")
                     .header("X-Arch-Client-Key", ARCH_CLIENT_KEY)
                     .header("X-Device-Id", deviceId)
 

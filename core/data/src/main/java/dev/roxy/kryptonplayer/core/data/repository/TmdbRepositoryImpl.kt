@@ -497,7 +497,7 @@ class TmdbRepositoryImpl @Inject constructor(
                 val contentValues = ContentValues().apply {
                     put(MediaStore.Images.Media.DISPLAY_NAME, fileName)
                     put(MediaStore.Images.Media.MIME_TYPE, "image/jpeg")
-                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/KryptonPlayer/Frames")
+                    put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/VillanPlayer/Frames")
                     put(MediaStore.Images.Media.IS_PENDING, 1)
                 }
                 val resolver = context.contentResolver
@@ -515,7 +515,7 @@ class TmdbRepositoryImpl @Inject constructor(
                 uri.toString()
             } else {
                 val picturesDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_PICTURES)
-                val framesDir = File(picturesDir, "KryptonPlayer/Frames").apply { mkdirs() }
+                val framesDir = File(picturesDir, "VillanPlayer/Frames").apply { mkdirs() }
                 val targetFile = File(framesDir, fileName)
                 targetFile.writeBytes(bytes)
                 targetFile.absolutePath

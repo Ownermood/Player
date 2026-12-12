@@ -1658,7 +1658,7 @@ private fun CrashScreen(
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        text = if (activeIsAnr) "Krypton Player stopped responding and was intercepted by the ANR watchdog" else stringResource(R.string.crash_screen_subtitle, stringResource(R.string.app_name)),
+                        text = if (activeIsAnr) "Villan Player stopped responding and was intercepted by the ANR watchdog" else stringResource(R.string.crash_screen_subtitle, stringResource(R.string.app_name)),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

@@ -14,14 +14,14 @@ interface OpenSubtitlesApi {
         @Query("query") query: String,
         @Query("languages") languages: String? = null,
         @Header("Api-Key") apiKey: String = BuildConfig.OPENSUBTITLES_API_KEY,
-        @Header("User-Agent") userAgent: String = "KryptonPlayer v1.0"
+        @Header("User-Agent") userAgent: String = "VillanPlayer v1.0"
     ): OpenSubtitlesSearchResponse
 
     @POST("download")
     suspend fun getDownloadLink(
         @Body body: OpenSubtitlesDownloadRequest,
         @Header("Api-Key") apiKey: String = BuildConfig.OPENSUBTITLES_API_KEY,
-        @Header("User-Agent") userAgent: String = "KryptonPlayer v1.0"
+        @Header("User-Agent") userAgent: String = "VillanPlayer v1.0"
     ): OpenSubtitlesDownloadResponse
 }
 
