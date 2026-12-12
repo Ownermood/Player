@@ -90,7 +90,7 @@ jobs:
         shell: bash
         run: |
           if [ -n "$KEYSTORE_BASE64" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            bash .github/scripts/check_keystore.sh
             echo "Using keystore from KEYSTORE_BASE64 secret"
             echo "permanent_key=true" >> "$GITHUB_OUTPUT"
           else
