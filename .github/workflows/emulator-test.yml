@@ -1,5 +1,5 @@
 # Re-runs only the emulator smoke test against the newest successful "Build Player APK"
-# artifact on this branch (no rebuild). Runs when the test script changes or by hand.
+# artifact on this branch (no rebuild), then publishes a pre-release. Runs when the test script changes or by hand.
 name: Emulator test (reuse last APK)
 
 on:
