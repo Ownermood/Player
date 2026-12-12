@@ -85,7 +85,7 @@ fun DownloadErrorDiagnosticsDialog(
 
     val diagnosticSummary = remember(errorInfo, formattedTime, progressText) {
         val sb = StringBuilder()
-        sb.appendLine("=== KRYPTON PLAYER DOWNLOAD DIAGNOSTICS ===")
+        sb.appendLine("=== VILLAN PLAYER DOWNLOAD DIAGNOSTICS ===")
         sb.appendLine("Timestamp: " + formattedTime)
         sb.appendLine("File Name: " + errorInfo.fileName)
         sb.appendLine("File ID: " + (errorInfo.fileId ?: "N/A"))

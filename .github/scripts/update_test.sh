@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# In-app update proof: install the older release, walk through onboarding, wait for the
+# app's own update prompt, accept it and the system installer, then check the app was
+# updated in place (same install, newer version). Usage: update_test.sh OLD_APK NEW_VERSION OUT
+set -u
+OLD_APK="$1"; NEW_VER="${2:-}"; OUT="$3"
+PKG="com.villan.player"
+mkdir -p "$OUT"; R="$OUT/results.txt"; : > "$R"; FAIL=0
+pass() { echo "PASS: $*" | tee -a "$R"; }
+fail() { echo "FAIL: $*" | tee -a "$R"; FAIL=1; }
+note() { echo "NOTE: $*" | tee -a "$R"; }
+ver() { adb shell dumpsys package "$PKG" | grep -m1 -oE "versionName=[^ ]+" | cut -d= -f2 | tr -d '\r'; }
+first() { adb shell dumpsys package "$PKG" | grep -m1 -oE "firstInstallTime=[^ ]+ [^ ]+" | tr -d '\r'; }
+N=0
+dump() { N=$((N+1)); adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/ui_$N.xml" >/dev/null 2>&1; adb exec-out screencap -p > "$OUT/step_$N.png"; }
+# Find a node whose text or content-desc matches a word list; print "x y label".
+pick() {
+python3 - "$OUT/ui_$N.xml" <<'PY'
+import re,sys,xml.etree.ElementTree as ET
+try: root=ET.parse(sys.argv[1]).getroot()
+except Exception: sys.exit(0)
+want=["update now","update","install","download update","download & install","download","enter villan player",
+      "next","continue","get started","let's go","start","allow storage access","allow","skip for now","done","finish","got it","ok"]
+bad=re.compile(r"skip this version|later|cancel|not now|remind|dismiss|don.t allow|deny",re.I)
+best=None
+for n in root.iter("node"):
+    lab=(n.get("text") or n.get("content-desc") or "").strip()
+    if not lab or bad.search(lab): continue
+    l=lab.lower()
+    for i,w in enumerate(want):
+        if l==w or (len(w)>3 and l.startswith(w)):
+            b=re.findall(r"\d+",n.get("bounds",""))
+            if len(b)==4 and (best is None or i<best[0]):
+                x=(int(b[0])+int(b[2]))//2; y=(int(b[1])+int(b[3]))//2; best=(i,x,y,lab)
+            break
+if best: print(best[1],best[2],best[3])
+PY
+}
+texts() { grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui_$N.xml" 2>/dev/null | sed 's/^[a-z-]*=//' | head -14 | tr '\n' ' '; }
+
+adb install -g "$OLD_APK" > "$OUT/install_old.txt" 2>&1 && pass "installed old release $(ver)" || { fail "install old: $(tail -1 "$OUT/install_old.txt")"; echo "FAIL=1" >> "$R"; exit 0; }
+OLD_VER=$(ver); FIRST=$(first); note "old version $OLD_VER, $FIRST"
+adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow
+adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null
+ACT=$(adb shell cmd package resolve-activity --brief "$PKG" | tail -1 | tr -d '\r')
+adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 12
+
+UPDATED=0; SAW_PROMPT=0
+for i in $(seq 1 45); do
+  CUR=$(ver)
+  if [ -n "$NEW_VER" ] && [ "$CUR" = "$NEW_VER" ]; then UPDATED=1; break; fi
+  dump
+  TOP=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "[a-z0-9_.]+/[A-Za-z0-9_.]+" | head -1)
+  grep -qiE 'update (available|now)|new version|v?1\.0\.[0-9]+ is available|Download update' "$OUT/ui_$N.xml" 2>/dev/null && SAW_PROMPT=1
+  P=$(pick)
+  echo "step $N top=$TOP ver=$CUR texts: $(texts)" | tee -a "$OUT/steps.txt"
+  if [ -n "$P" ]; then set -- $P; echo "  tap '${*:3}' at $1,$2" | tee -a "$OUT/steps.txt"; adb shell input tap "$1" "$2"
+  elif echo "$TOP" | grep -q "$PKG"; then
+    if grep -q 'Tap anywhere' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input tap 540 1500; echo "  tap anywhere" >> "$OUT/steps.txt"
+    elif grep -q 'Enter your name' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input text Villan; adb shell input keyevent 66; echo "  typed name" >> "$OUT/steps.txt"
+    else sleep 3; fi
+  else
+    # Not our app and nothing to tap (e.g. launcher): bring the app back.
+    adb shell am start -n "$ACT" >/dev/null 2>&1
+  fi
+  sleep 5
+done
+adb logcat -d | grep -iE "AppUpdateManager|PackageInstaller|$PKG" | grep -iE "update|install|release|signature|sha-256|version" | tail -80 > "$OUT/update_log.txt"
+NEWV=$(ver); NEWFIRST=$(first)
+note "version after: $NEWV, $NEWFIRST"
+if [ -z "$NEW_VER" ]; then
+  note "dry run (no newer release given): onboarding walk finished on version $NEWV"
+  if [ "$SAW_PROMPT" = "1" ]; then note "an update prompt was seen"; fi
+else
+  [ "$SAW_PROMPT" = "1" ] && pass "app showed its update prompt" || note "update prompt text not matched in UI dumps"
+  [ "$UPDATED" = "1" ] && pass "app updated itself from $OLD_VER to $NEWV" || fail "app still on $NEWV, expected $NEW_VER"
+  [ "$UPDATED" = "1" ] && { [ "$FIRST" = "$NEWFIRST" ] && pass "updated in place: same install, no uninstall ($FIRST)" || fail "install time changed: $FIRST -> $NEWFIRST"; }
+  sleep 3; adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 10
+  adb shell pidof "$PKG" >/dev/null && pass "updated app opens" || fail "updated app not running after launch"
+fi
+C=$(adb logcat -d -b crash | grep -c "$PKG" || true)
+[ "$C" = "0" ] && pass "no crash" || fail "$C crash lines"
+for s in 1 $((N/2)) $N; do [ -f "$OUT/step_$s.png" ] && ffmpeg -loglevel error -y -i "$OUT/step_$s.png" -vf scale=360:-1 -q:v 6 "$OUT/s$s.jpg" && { echo "SHOT_BEGIN step_$s"; base64 -w0 "$OUT/s$s.jpg"; echo; echo "SHOT_END step_$s"; }; done
+echo "FAIL=$FAIL" >> "$R"; cat "$OUT/steps.txt"; echo "== update log =="; cat "$OUT/update_log.txt"; cat "$R"
+exit 0

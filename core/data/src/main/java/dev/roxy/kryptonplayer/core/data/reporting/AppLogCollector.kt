@@ -377,7 +377,7 @@ object AppLogCollector {
 
         return buildString {
             appendLine("=================================================================")
-            appendLine("             KRYPTON PLAYER ADVANCED DUMP LOG                    ")
+            appendLine("             VILLAN PLAYER ADVANCED DUMP LOG                    ")
             appendLine("=================================================================")
             appendLine("Generated At: $timestamp")
             if (sanitizedSummary.isNotBlank()) {

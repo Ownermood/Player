@@ -360,7 +360,7 @@ private fun BrushedSilverKryptonCard(
                             letterSpacing = 0.08.em,
                         )
                         Text(
-                            text = "KRYPTON PLAYER",
+                            text = "VILLAN PLAYER",
                             fontFamily = JioHotstarFontFamily,
                             color = Color(0xFF151515),
                             fontSize = 14.sp,

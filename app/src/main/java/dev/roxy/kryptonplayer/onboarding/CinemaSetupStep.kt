@@ -142,7 +142,7 @@ internal fun CinemaEngineBanner(
         )
 
         Text(
-            text = "KRYPTON ENGINE",
+            text = "VILLAN ENGINE",
             fontFamily = JioHotstarFontFamily,
             color = KryptonOnbColors.Muted,
             fontSize = 11.sp,

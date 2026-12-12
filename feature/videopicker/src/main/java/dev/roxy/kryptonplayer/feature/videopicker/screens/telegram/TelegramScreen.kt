@@ -4816,7 +4816,7 @@ fun TelegramConnectScreen(
                         value = code,
                         onValueChange = { code = it },
                         label = { Text("Enter App Linking Code") },
-                        placeholder = { Text("KRYPTON-XXXXXX") },
+                        placeholder = { Text("VILLAN-XXXXXX") },
                         modifier = Modifier.fillMaxWidth(),
                         singleLine = true,
                         shape = RoundedCornerShape(16.dp),

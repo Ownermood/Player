@@ -141,7 +141,7 @@ fun PlayerErrorDiagnosticsDialog(
 
     val diagnosticReport = remember(error, currentUri) {
         buildString {
-            appendLine("=== KRYPTON PLAYER PLAYBACK DIAGNOSTICS ===")
+            appendLine("=== VILLAN PLAYER PLAYBACK DIAGNOSTICS ===")
             appendLine("Timestamp: $timestamp")
             appendLine("Error Code: $errorCodeName ($errorCodeNum)")
             appendLine("Message: $errorMessage")

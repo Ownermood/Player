@@ -306,7 +306,7 @@ class CrashActivity : ComponentActivity() {
         logcat: String,
     ): String {
         return StringBuilder().apply {
-            appendLine("=== KRYPTON PLAYER ADVANCED CRASH & ANR REPORT ===")
+            appendLine("=== VILLAN PLAYER ADVANCED CRASH & ANR REPORT ===")
             appendLine("Timestamp: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date())}")
             appendLine()
             appendLine("=== ROOT CAUSE & EXACT CULPRIT CODE ===")

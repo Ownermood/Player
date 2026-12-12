@@ -729,7 +729,7 @@ private fun HelloCardStep(
                 },
         ) {
             Text("Hello!", color = Color.White, fontSize = 64.sp, lineHeight = 66.sp, fontWeight = FontWeight.Bold, letterSpacing = (-2).sp)
-            Text("welcome to krypton!", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text("welcome to villan!", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -1171,7 +1171,7 @@ internal fun ProfileIdCard(
 
                     Column {
                         Text(
-                            text = "KRYPTON MEMBER",
+                            text = "VILLAN MEMBER",
                             color = mutedText,
                             fontSize = (unit.value * 9.5f).sp,
                             fontWeight = FontWeight.Bold,
@@ -1239,7 +1239,7 @@ internal fun ProfileIdCard(
                     .background(Color.White.copy(alpha = if (silver) 0.18f else 0.08f))
             ) {
                 VerticalCardMarquee(
-                    text = "KRYPTON PLAYER • PASS • 2026 • PURE CINEMA • ",
+                    text = "VILLAN PLAYER • PASS • 2026 • PURE CINEMA • ",
                     textColor = mutedText,
                     fontSize = (unit.value * 9.5f).sp
                 )

@@ -137,7 +137,7 @@ object CrashStorage {
             val dir = File(context.filesDir, "crash_reports").apply { if (!exists()) mkdirs() }
             val latestFile = File(dir, "latest_crash.txt")
             val fullReport = buildString {
-                appendLine("=== KRYPTON PLAYER CRASH REPORT ===")
+                appendLine("=== VILLAN PLAYER CRASH REPORT ===")
                 appendLine("Timestamp: ${SimpleDateFormat("yyyy-MM-dd HH:mm:ss", Locale.US).format(Date(timestamp))}")
                 appendLine("Is ANR: $isAnr")
                 appendLine("Exception: $exceptionType")
