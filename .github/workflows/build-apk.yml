@@ -67,7 +67,7 @@ jobs:
             echo "Using keystore from KEYSTORE_BASE64 secret"
           else
             keytool -genkeypair -v \
-              -keystore app/release.keystore \
+              -keystore app/release.keystore -storetype JKS \
               -alias archplayer \
               -keyalg RSA -keysize 2048 -validity 10000 \
               -storepass "${KEYSTORE_PASSWORD:-your_keystore_password_here}" \
