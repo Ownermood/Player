@@ -81,5 +81,7 @@ C=$(crashes); A=$(anrs)
 if [ "$C" = "0" ]; then pass "no crash (fatal exception) for $PKG in crash log"; else fail "$C crash log lines for $PKG (see logcat_crash.txt)"; fi
 if [ "$A" = "0" ]; then pass "no ANR"; else fail "$A ANR for $PKG"; fi
 echo "FAIL=$FAIL" >> "$R"
+echo "===== crash buffer ====="; cat "$OUT/logcat_crash.txt"
+echo "===== app error lines ====="; grep -E " E |FATAL|Exception|Caused by" "$OUT/logcat_full.txt" | grep -v "^--------" | tail -120
 cat "$R"
 exit 0
