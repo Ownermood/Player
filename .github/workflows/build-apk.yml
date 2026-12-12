@@ -51,9 +51,15 @@ jobs:
           if [ -n "$GOOGLE_SERVICES_CONTENT" ]; then
             printf "%s\n" "$GOOGLE_SERVICES_CONTENT" > app/google-services.json
           else
+            # No GOOGLE_SERVICES_JSON secret: use the example config. Its API key text is not in a
+            # valid key format, which makes Firebase crash the app at startup (FirebaseInitProvider).
+            # Swap in a dummy key that has the right format; Firebase calls then fail quietly
+            # instead of crashing, and Firebase features stay off until a real config is added.
             cp app/google-services.json.example app/google-services.json
+            sed -i 's/AIzaSyYOUR_API_KEY_HERE/AIzaSyPLACEHOLDER-NOT-A-REAL-KEY0000000/g' app/google-services.json
+            echo "No GOOGLE_SERVICES_JSON secret: Firebase features disabled (dummy config)"
           fi
-          python3 -c "import json; json.load(open('app/google-services.json'))" || cp app/google-services.json.example app/google-services.json
+          python3 -c "import json; json.load(open('app/google-services.json'))"
 
       - name: Signing keystore (secret, or a throwaway test key)
         env:
