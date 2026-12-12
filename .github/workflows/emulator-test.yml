@@ -18,6 +18,9 @@ jobs:
   emulator-test:
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    outputs:
+      run: ${{ steps.find.outputs.run }}
+      name: ${{ steps.find.outputs.name }}
     steps:
       - uses: actions/checkout@v4
 
@@ -78,3 +81,34 @@ jobs:
         run: |
           cat emulator-out/results.txt
           ! grep -q "^FAIL=1" emulator-out/results.txt
+
+  # After the emulator test passes, publish the tested APKs as a GitHub pre-release
+  # so they have direct download links (test build, throwaway signing key).
+  release:
+    needs: emulator-test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.emulator-test.outputs.name }}
+          run-id: ${{ needs.emulator-test.outputs.run }}
+          github-token: ${{ github.token }}
+          path: apk
+
+      - name: Create pre-release with APKs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="player-test-${{ github.run_number }}"
+          cd apk && ls -lh
+          cp app-arm64-v8a-release.apk Player-arm64-v8a.apk
+          cp app-armeabi-v7a-release.apk Player-armeabi-v7a.apk
+          cp app-universal-release.apk Player-universal.apk
+          gh release create "$TAG" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Player test build ${{ github.run_number }}" \
+            --notes "Test build from branch ${GITHUB_REF_NAME} (${GITHUB_SHA::7}), built from build run ${{ needs.emulator-test.outputs.run }}. Passed the emulator smoke test (install, open, local video, HLS stream, no crash). Signed with a throwaway test key: uninstall the previous build before installing. Based on Krypton Player (AGPL-3.0); source is this repository." \
+            Player-arm64-v8a.apk Player-armeabi-v7a.apk Player-universal.apk
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[] | "\(.name) \(.url)"'
