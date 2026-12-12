@@ -231,7 +231,7 @@ class AppUpdateManager @Inject constructor(
 ) {
     companion object {
         private const val TAG = "KryptonAppUpdateManager"
-        private const val GITHUB_REPO = "RoxyBasicNeedBot/Krypton-Player"
+        private const val GITHUB_REPO = "Ownermood/Player"
         private const val RELEASES_LATEST_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
         private const val RELEASES_ALL_URL = "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=30"
         private const val COMMITS_URL = "https://api.github.com/repos/$GITHUB_REPO/commits?per_page=30"
