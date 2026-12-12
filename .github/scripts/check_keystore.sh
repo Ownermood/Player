@@ -15,11 +15,18 @@ trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]
 SP="$KEYSTORE_PASSWORD"; KP="${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
 [ "$SP" != "$(trim "$SP")" ] && echo "Note: KEYSTORE_PASSWORD has a space or new line at the start or end"
 
+# Describe the password without revealing it, to spot copy and paste problems.
+LC_ALL=C; case "$SP" in *[![:print:]]*) echo "Note: KEYSTORE_PASSWORD has an invisible or non-English character";; esac
+case "$SP" in \"*\"|\'*\') echo "Note: KEYSTORE_PASSWORD is wrapped in quote marks";; esac
+case "$(trim "$SP")" in *" "*) echo "Note: KEYSTORE_PASSWORD has a space inside it";; esac
+clean() { printf '%s' "$1" | LC_ALL=C tr -cd '[:graph:]' | sed -e "s/^[\"']//" -e "s/[\"']\$//"; }
 opens() { keytool -list -keystore "$KS" -storepass "$1" >/dev/null 2>&1; }
 USE_SP=""
-if opens "$SP"; then USE_SP="$SP"; elif opens "$(trim "$SP")"; then USE_SP="$(trim "$SP")"; echo "Store opens only with the trimmed password"; fi
+if opens "$SP"; then USE_SP="$SP"
+elif opens "$(trim "$SP")"; then USE_SP="$(trim "$SP")"; echo "Store opens only with the trimmed password"
+elif opens "$(clean "$SP")"; then USE_SP="$(clean "$SP")"; echo "Store opens only after removing quote marks or invisible characters"; fi
 if [ -z "$USE_SP" ]; then
-  echo "::error::The keystore does not open with KEYSTORE_PASSWORD. Either the password is different from the one typed in keytool, or KEYSTORE_BASE64 is incomplete."
+  echo "::error::Store check failed: the keystore file does not open with KEYSTORE_PASSWORD (the key itself was not reached). The password differs from the one this file was made with."
   exit 1
 fi
 echo "Store password: OK"
@@ -31,7 +38,7 @@ echo "$ALIASES" | grep -qiw "$ALIAS" || { echo "::error::No key named '$ALIAS' i
 keyok() { rm -f /tmp/k.p12; keytool -importkeystore -noprompt -srckeystore "$KS" -srcstorepass "$USE_SP" -srcalias "$ALIAS" -srckeypass "$1" \
   -destkeystore /tmp/k.p12 -deststoretype PKCS12 -deststorepass "tmp-check-pass" >/dev/null 2>&1; }
 USE_KP=""
-for c in "$KP" "$(trim "$KP")" "$USE_SP"; do if keyok "$c"; then USE_KP="$c"; break; fi; done
+for c in "$KP" "$(trim "$KP")" "$(clean "$KP")" "$USE_SP"; do if keyok "$c"; then USE_KP="$c"; break; fi; done
 [ -z "$USE_KP" ] && { echo "::error::The key '$ALIAS' does not open with KEY_PASSWORD or the store password"; exit 1; }
 echo "Key password: OK"
 
