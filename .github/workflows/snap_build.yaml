@@ -26,7 +26,7 @@ permissions:
 jobs:
   publish-snap:
     name: Publish krypton-player Snap to Store
-    if: github.event_name != 'release' || github.event.release.draft != true
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.event_name != 'release' || github.event.release.draft != true)
     runs-on: ubuntu-latest
     env:
       HAS_SNAP_CREDS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}

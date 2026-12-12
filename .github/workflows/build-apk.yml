@@ -1,0 +1,125 @@
+# Builds the Android APK for this repository and uploads it as a workflow artifact.
+# Based on the "build" job of android_build.yaml (Krypton Player, AGPL-3.0), without
+# the original author's Telegram/Play/Snap/Firebase publishing steps.
+name: Build Player APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ 'main', 'claude/**' ]
+    paths-ignore:
+      - 'README.md'
+      - 'fastlane/**'
+      - 'assets/**'
+      - '.github/**/*.md'
+
+concurrency:
+  group: player-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build release APKs
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Google Services configuration (secret or example fallback)
+        env:
+          GOOGLE_SERVICES_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        shell: bash
+        run: |
+          if [ -n "$GOOGLE_SERVICES_CONTENT" ]; then
+            printf "%s\n" "$GOOGLE_SERVICES_CONTENT" > app/google-services.json
+          else
+            cp app/google-services.json.example app/google-services.json
+          fi
+          python3 -c "import json; json.load(open('app/google-services.json'))" || cp app/google-services.json.example app/google-services.json
+
+      - name: Signing keystore (secret, or a throwaway test key)
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+            echo "Using keystore from KEYSTORE_BASE64 secret"
+          else
+            keytool -genkeypair -v \
+              -keystore app/release.keystore \
+              -alias archplayer \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "${KEYSTORE_PASSWORD:-your_keystore_password_here}" \
+              -keypass "${KEY_PASSWORD:-your_key_password_here}" \
+              -dname "CN=Player Test Build, OU=Mobile, O=Player, C=IN"
+            echo "No KEYSTORE_BASE64 secret: signed with a throwaway test key (uninstall before installing a newer build)"
+          fi
+
+      - name: Native TDLib (libtdjni.so) binaries
+        shell: bash
+        run: |
+          mkdir -p core/data/src/main/jniLibs/arm64-v8a core/data/src/main/jniLibs/armeabi-v7a core/data/libs
+          ARM64_SO="core/data/src/main/jniLibs/arm64-v8a/libtdjni.so"
+          ARM32_SO="core/data/src/main/jniLibs/armeabi-v7a/libtdjni.so"
+          TDLIB_JAR="core/data/libs/tdlib.jar"
+          if [ ! -f "$ARM64_SO" ] || [ ! -f "$TDLIB_JAR" ]; then
+            curl -fL -o /tmp/tdlib-core.aar "https://github.com/AkashPriyadarshii/tdlib-android/releases/download/v0.1.0/core-release.aar"
+            unzip -q /tmp/tdlib-core.aar "jni/arm64-v8a/libtdjni.so" "jni/armeabi-v7a/libtdjni.so" "classes.jar" -d /tmp/
+            cp /tmp/jni/arm64-v8a/libtdjni.so "$ARM64_SO"
+            cp /tmp/jni/armeabi-v7a/libtdjni.so "$ARM32_SO"
+            cp /tmp/classes.jar "$TDLIB_JAR"
+          fi
+          ls -lh core/data/src/main/jniLibs/*/ core/data/libs/
+
+      - name: Build release APKs (R8)
+        run: ./gradlew :app:assembleRelease -Dandroid.enableR8.fullMode=false -x test -x lint
+        env:
+          ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+          ARCH_CLIENT_KEY: ${{ secrets.ARCH_CLIENT_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Verify TDLib inside APKs
+        shell: bash
+        run: |
+          ls -lh app/build/outputs/apk/release/
+          for apk in app/build/outputs/apk/release/*.apk; do
+            echo "$(basename "$apk")"
+            unzip -l "$apk" | grep -E "lib/(arm64-v8a|armeabi-v7a)/libtdjni\.so" || echo "  (no libtdjni.so in this APK)"
+          done
+
+      - name: Remove signing and config files
+        if: always()
+        run: rm -f app/release.keystore app/google-services.json
+
+      - name: Upload APKs
+        uses: actions/upload-artifact@v4
+        with:
+          name: Player-APK-${{ github.run_number }}
+          path: app/build/outputs/apk/release/*.apk
+          if-no-files-found: error
+          retention-days: 30

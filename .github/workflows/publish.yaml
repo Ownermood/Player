@@ -10,6 +10,7 @@ on:
 
 jobs:
   publish:
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

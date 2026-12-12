@@ -25,7 +25,7 @@ jobs:
   update-readme:
     name: Sync Live Stats, Releases & Contributors
     runs-on: ubuntu-latest
-    if: github.actor != 'github-actions[bot]'
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.actor != 'github-actions[bot]')
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4

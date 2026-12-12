@@ -44,7 +44,7 @@ permissions:
 jobs:
   distribute-release:
     name: Post Release Builds to Telegram Topics
-    if: github.event_name != 'release' || github.event.release.draft != true
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.event_name != 'release' || github.event.release.draft != true)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository

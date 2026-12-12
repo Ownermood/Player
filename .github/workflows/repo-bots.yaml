@@ -15,7 +15,7 @@ permissions:
 jobs:
   welcome-first-timer:
     name: Welcome First-Time Contributors
-    if: github.event_name == 'pull_request_target'
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.event_name == 'pull_request_target')
     runs-on: ubuntu-latest
     steps:
       - name: Greet first-time issue or PR author
@@ -38,7 +38,7 @@ jobs:
 
   auto-label-pr:
     name: Auto-Label Pull Requests
-    if: github.event_name == 'pull_request_target'
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.event_name == 'pull_request_target')
     runs-on: ubuntu-latest
     steps:
       - name: Apply area labels based on changed files
@@ -49,7 +49,7 @@ jobs:
 
   stale-hygiene:
     name: Mark & Close Stale Issues
-    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
     steps:
       - name: Check for inactive issues and PRs

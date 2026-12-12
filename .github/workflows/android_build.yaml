@@ -40,7 +40,7 @@ permissions:
 jobs:
   notifyTelegram:
     name: Notify Telegram
-    if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]')
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -72,7 +72,7 @@ jobs:
 
   build:
     name: Build Release & Debug APKs
-    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    if: github.repository == 'RoxyBasicNeedBot/Krypton-Player' && (github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]')
     runs-on: ubuntu-latest
     outputs:
       version: ${{ steps.app_version.outputs.version }}
@@ -343,6 +343,7 @@ jobs:
     name: Build Linux Flatpak (.flatpak Bundle)
     needs: [build]
     if: >-
+      github.repository == 'RoxyBasicNeedBot/Krypton-Player' &&
       needs.build.result == 'success' &&
       needs.build.outputs.release_id != '' &&
       github.actor != 'dependabot[bot]' &&
@@ -464,6 +465,7 @@ jobs:
     name: Build & Auto-Publish Linux Snap (.snap Bundle)
     needs: [build]
     if: >-
+      github.repository == 'RoxyBasicNeedBot/Krypton-Player' &&
       needs.build.result == 'success' &&
       needs.build.outputs.release_id != '' &&
       github.actor != 'dependabot[bot]' &&
