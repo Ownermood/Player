@@ -95,7 +95,9 @@ else
 fi
 [ -z "$OTHER_APP" ] && pass "no other app or app chooser opened (only the system installer)" || fail "another app opened: $OTHER_APP"
 adb logcat -d | grep -E "START u0 .*vnd\.android\.package-archive" | sed -E 's/dat=[^ ]+/dat=<apk>/' > "$OUT/installer_starts.txt"
-NI=$(wc -l < "$OUT/installer_starts.txt"); note "installer launches: $NI"; cat "$OUT/installer_starts.txt"
+# The installer forwards its own entry screen (InstallStart) to InstallStaging; only launches
+# into the entry screen, or into any other app, come from Villan Player.
+NI=$(grep -vc "InstallStaging" "$OUT/installer_starts.txt" || true); note "installer launches by the app: $NI"; cat "$OUT/installer_starts.txt"
 if [ "${MODE%%+*}" = "no-telegram" ] && [ "$NI" -gt 0 ]; then
   grep -q "pkg=" "$OUT/installer_starts.txt" && pass "installer intent is addressed to the system installer only" || fail "installer intent is open to any app"
   [ "$NI" -le 1 ] && pass "installer opened once" || fail "installer opened $NI times"
