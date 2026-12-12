@@ -306,14 +306,22 @@ fun AllSettingsContent(
                         testTag = "setting_lyrics",
                         onClick = { onItemClick(Setting.LYRICS) },
                     ),
-                    AllSettingsRowItem(
-                        title = "Watch Party",
-                        subtitle = "Telegram Cloud & synchronized playback",
-                        keywords = "telegram cloud tdlib room stream together",
-                        iconRes = R.drawable.sync,
-                        animation = SettingsIconAnimation.SPIN,
-                        testTag = "setting_watch_party",
-                        onClick = { onItemClick(Setting.WATCH_PARTY) },
+                    *(
+                        if (dev.roxy.kryptonplayer.core.model.FeatureFlags.TELEGRAM_CLOUD_ENABLED) {
+                            arrayOf(
+                                AllSettingsRowItem(
+                                    title = "Watch Party",
+                                    subtitle = "Telegram Cloud & synchronized playback",
+                                    keywords = "telegram cloud tdlib room stream together",
+                                    iconRes = R.drawable.sync,
+                                    animation = SettingsIconAnimation.SPIN,
+                                    testTag = "setting_watch_party",
+                                    onClick = { onItemClick(Setting.WATCH_PARTY) },
+                                ),
+                            )
+                        } else {
+                            emptyArray()
+                        }
                     ),
                 ),
             ),

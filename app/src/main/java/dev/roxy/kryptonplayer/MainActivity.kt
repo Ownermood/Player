@@ -455,8 +455,10 @@ class MainActivity : ComponentActivity() {
                                     }
                                 }
                                 AssistantCommand.OpenTelegramCloud -> {
-                                    popToPickerRoot()
-                                    mainNavController.navigateToTelegramCloud()
+                                    if (dev.roxy.kryptonplayer.core.model.FeatureFlags.TELEGRAM_CLOUD_ENABLED) {
+                                        popToPickerRoot()
+                                        mainNavController.navigateToTelegramCloud()
+                                    }
                                 }
                                 AssistantCommand.OpenSettings -> {
                                     mainNavController.navigateToSettings()

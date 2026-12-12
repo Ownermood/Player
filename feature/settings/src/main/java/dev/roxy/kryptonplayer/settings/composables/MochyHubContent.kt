@@ -380,15 +380,17 @@ fun MochyHubContent(
                                 onClick = { onSettingClick(Setting.APPEARANCE) },
                                 modifier = Modifier.weight(1f),
                             )
-                            HubBentoTile(
-                                title = "Watch Party",
-                                subtitle = "Telegram Cloud sync",
-                                iconRes = R.drawable.mochy_ic_autoplay,
-                                texture = MochyCardTexture.DIAGONAL_GRAIN,
-                                testTag = "hub_tile_watch_party",
-                                onClick = { onSettingClick(Setting.WATCH_PARTY) },
-                                modifier = Modifier.weight(1f),
-                            )
+                            if (dev.roxy.kryptonplayer.core.model.FeatureFlags.TELEGRAM_CLOUD_ENABLED) {
+                                HubBentoTile(
+                                    title = "Watch Party",
+                                    subtitle = "Telegram Cloud sync",
+                                    iconRes = R.drawable.mochy_ic_autoplay,
+                                    texture = MochyCardTexture.DIAGONAL_GRAIN,
+                                    testTag = "hub_tile_watch_party",
+                                    onClick = { onSettingClick(Setting.WATCH_PARTY) },
+                                    modifier = Modifier.weight(1f),
+                                )
+                            }
                         }
                     }
                 }

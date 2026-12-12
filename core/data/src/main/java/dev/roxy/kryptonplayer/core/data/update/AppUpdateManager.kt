@@ -304,7 +304,9 @@ class AppUpdateManager @Inject constructor(
                         if (file.absolutePath == pendingPath) {
                             continue
                         }
-                        if (file.name.endsWith(".part") || System.currentTimeMillis() - file.lastModified() > 24 * 3600 * 1000L) {
+                        // Downloaded APKs are only needed until the installer has opened them;
+                        // after that (for example after the app was updated) they are removed.
+                        if (file.name.endsWith(".part") || file.name.endsWith(".apk") || System.currentTimeMillis() - file.lastModified() > 24 * 3600 * 1000L) {
                             file.delete()
                         }
                     }
@@ -1282,6 +1284,35 @@ class AppUpdateManager @Inject constructor(
         }
     }
 
+    @Volatile
+    private var lastInstallLaunch: Pair<String, Long>? = null
+
+    /** Picks the system app that installs APKs, never a third-party app that also opens files. */
+    private fun resolveSystemInstallerPackage(viewIntent: Intent): String? {
+        val pm = context.packageManager
+        val matchSystemOnly = 0x00100000 // PackageManager.MATCH_SYSTEM_ONLY
+        fun query(intent: Intent, flags: Int) = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                pm.queryIntentActivities(intent, PackageManager.ResolveInfoFlags.of(flags.toLong()))
+            } else {
+                @Suppress("DEPRECATION")
+                pm.queryIntentActivities(intent, flags)
+            }
+        } catch (e: Exception) {
+            emptyList()
+        }
+        @Suppress("DEPRECATION")
+        val installIntent = Intent(Intent.ACTION_INSTALL_PACKAGE).setDataAndType(viewIntent.data, viewIntent.type)
+        val candidates = (query(viewIntent, PackageManager.MATCH_DEFAULT_ONLY or matchSystemOnly) +
+            query(installIntent, PackageManager.MATCH_DEFAULT_ONLY or matchSystemOnly))
+            .mapNotNull { it.activityInfo }
+            .filter { (it.applicationInfo.flags and android.content.pm.ApplicationInfo.FLAG_SYSTEM) != 0 }
+            .map { it.packageName }
+            .distinct()
+        return candidates.firstOrNull { it.contains("packageinstaller", ignoreCase = true) }
+            ?: candidates.firstOrNull()
+    }
+
     fun installApk(contentUri: Uri? = null, apkFile: File? = null) {
         val uri = contentUri ?: getPendingInstallUri() ?: (updateState.value as? UpdateState.ReadyToInstall)?.apkUri
         if (uri == null) {
@@ -1298,6 +1329,15 @@ class AppUpdateManager @Inject constructor(
             return
         }
 
+        // Ignore a second launch for the same file within a few seconds (several screens
+        // observe ReadyToInstall and the activity resumes while the installer opens).
+        val now = System.currentTimeMillis()
+        val last = lastInstallLaunch
+        if (last != null && last.first == uri.toString() && now - last.second < 10_000L) {
+            Log.i(TAG, "Installer already opened for $uri, skipping duplicate launch")
+            return
+        }
+
         try {
             val intent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(uri, "application/vnd.android.package-archive")
@@ -1306,34 +1346,23 @@ class AppUpdateManager @Inject constructor(
                 addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP)
             }
 
-            // Explicit URI grants to resolved PackageInstaller packages
-            val resolveInfoList = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.packageManager.queryIntentActivities(
-                    intent,
-                    PackageManager.ResolveInfoFlags.of(PackageManager.MATCH_DEFAULT_ONLY.toLong()),
-                )
-            } else {
-                @Suppress("DEPRECATION")
-                context.packageManager.queryIntentActivities(intent, PackageManager.MATCH_DEFAULT_ONLY)
-            }
-
-            val targetPackages = mutableSetOf<String>()
-            for (resolveInfo in resolveInfoList) {
-                resolveInfo.activityInfo?.packageName?.let { targetPackages.add(it) }
-            }
-            // Add standard system package installer package names for explicit grant fallback
-            targetPackages.add("com.google.android.packageinstaller")
-            targetPackages.add("com.android.packageinstaller")
-
-            for (pkg in targetPackages) {
+            // Send the APK only to the phone's own system package installer. An open
+            // "view this file" intent can also be picked up by other apps (for example
+            // Termux's "Save file in ~/downloads" screen).
+            val installerPackage = resolveSystemInstallerPackage(intent)
+            if (installerPackage != null) {
+                intent.setPackage(installerPackage)
                 try {
-                    context.grantUriPermission(pkg, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    context.grantUriPermission(installerPackage, uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } catch (e: Exception) {
-                    Log.w(TAG, "Could not grant URI permission to $pkg: ${e.message}")
+                    Log.w(TAG, "Could not grant URI permission to $installerPackage: ${e.message}")
                 }
+            } else {
+                Log.w(TAG, "No system package installer found; using the default handler")
             }
 
             context.startActivity(intent)
+            lastInstallLaunch = uri.toString() to now
             Log.i(TAG, "Successfully launched PackageInstaller for Villan Player update: $uri")
 
             // Once the PackageInstaller is launched successfully, clear pending installation

@@ -15,6 +15,9 @@ on:
       new_version:
         description: 'versionName the app should update to (empty = dry run)'
         default: ''
+      mode:
+        description: 'Extra checks: no-telegram (Telegram Cloud hidden, installer addressed to the system installer). Add +termux to also install Termux, which also accepts APK files, like on a real phone'
+        default: ''
   # A push that changes the test runs it as a dry run against the last test build.
   push:
     branches: [ 'claude/**' ]
@@ -45,6 +48,17 @@ jobs:
           gh api "repos/${GITHUB_REPOSITORY}/releases/latest" --jq '"latest release: \(.tag_name)"' || echo "no latest release yet"
           if ! command -v ffmpeg >/dev/null; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; fi
 
+      - name: Get Termux (another app that also accepts APK files)
+        if: contains(inputs.mode, 'termux')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p extra
+          NAME=$(gh api repos/termux/termux-app/releases/latest --jq '[.assets[].name | select(test("x86_64") and endswith(".apk"))][0]')
+          echo "Termux asset: $NAME"
+          gh release download -R termux/termux-app -p "$NAME" -D extra
+          ls -l extra
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -55,6 +69,7 @@ jobs:
         uses: reactivecircus/android-emulator-runner@v2
         env:
           NEW_VERSION: ${{ inputs.new_version }}
+          MODE: ${{ inputs.mode }}
         with:
           api-level: 34
           target: google_apis
@@ -63,7 +78,7 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash .github/scripts/update_test.sh old/old.apk "$NEW_VERSION" update-out
+          script: bash .github/scripts/update_test.sh old/old.apk "$NEW_VERSION" update-out "$MODE"
 
       - name: Upload screenshots and logs
         if: always()

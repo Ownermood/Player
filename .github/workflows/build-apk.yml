@@ -10,6 +10,10 @@ on:
         description: 'Publish a normal "latest" release (needs the KEYSTORE_BASE64 and KEYSTORE_PASSWORD secrets)'
         type: boolean
         default: false
+      notes:
+        description: 'What changed, shown to users in the update screen. Separate points with |'
+        type: string
+        default: 'Bug fixes and improvements.'
   push:
     branches: [ 'main', 'claude/**' ]
     paths-ignore:
@@ -226,15 +230,23 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           VNAME: ${{ needs.build.outputs.version_name }}
           VCODE: ${{ needs.build.outputs.version_code }}
+          WHATS_NEW: ${{ inputs.notes || 'Bug fixes and improvements.' }}
         run: |
           mkdir out
           cp apk/app-arm64-v8a-release.apk out/Villan-Player-arm64-v8a.apk
           cp apk/app-armeabi-v7a-release.apk out/Villan-Player-armeabi-v7a.apk
           cp apk/app-universal-release.apk out/Villan-Player-universal.apk
           (cd out && sha256sum *.apk > SHA256SUMS.txt)
+          # User-facing notes: what changed, then the AGPL credit.
+          {
+            printf '%s\n' "$WHATS_NEW" | tr '|' '\n' | sed -e 's/^ *//' -e '/^$/d' -e 's/^/- /'
+            echo
+            echo "Based on Krypton Player by RoxyBasicNeedBot (AGPL-3.0). Source code: https://github.com/${GITHUB_REPOSITORY}"
+          } > notes.md
+          cat notes.md
           gh release create "v${VNAME}" out/* \
             --repo "$GITHUB_REPOSITORY" \
             --target "$GITHUB_SHA" \
             --latest \
             --title "Villan Player ${VNAME}" \
-            --notes "Villan Player ${VNAME}. versionCode: ${VCODE}. Passed the emulator smoke test. Most phones: Villan-Player-arm64-v8a.apk. Signed with the permanent Villan key, so the app updates itself from here on. Based on Krypton Player by RoxyBasicNeedBot (AGPL-3.0); source is this repository."
+            --notes-file notes.md

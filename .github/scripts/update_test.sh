@@ -3,7 +3,7 @@
 # app's own update prompt, accept it and the system installer, then check the app was
 # updated in place (same install, newer version). Usage: update_test.sh OLD_APK NEW_VERSION OUT
 set -u
-OLD_APK="$1"; NEW_VER="${2:-}"; OUT="$3"
+OLD_APK="$1"; NEW_VER="${2:-}"; OUT="$3"; MODE="${4:-}"
 PKG="com.villan.player"
 mkdir -p "$OUT"; R="$OUT/results.txt"; : > "$R"; FAIL=0
 pass() { echo "PASS: $*" | tee -a "$R"; }
@@ -38,6 +38,7 @@ PY
 }
 texts() { grep -oE '(text|content-desc)="[^"]+"' "$OUT/ui_$N.xml" 2>/dev/null | sed 's/^[a-z-]*=//' | head -14 | tr '\n' ' '; }
 
+for x in extra/*.apk; do [ -f "$x" ] && { adb install -g "$x" >/dev/null 2>&1 && note "also installed $(basename "$x") (accepts APK files too)" || note "could not install $(basename "$x")"; }; done
 adb install -g "$OLD_APK" > "$OUT/install_old.txt" 2>&1 && pass "installed old release $(ver)" || { fail "install old: $(tail -1 "$OUT/install_old.txt")"; echo "FAIL=1" >> "$R"; exit 0; }
 OLD_VER=$(ver); FIRST=$(first); note "old version $OLD_VER, $FIRST"
 adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow
@@ -46,7 +47,7 @@ ACT=$(adb shell cmd package resolve-activity --brief "$PKG" | tail -1 | tr -d '\
 adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 12
 WM=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); CX=$(( ${WM%x*} / 2 )); CY=$(( ${WM#*x} * 3 / 5 )); note "screen $WM, centre tap $CX,$CY"
 
-UPDATED=0; SAW_PROMPT=0
+UPDATED=0; SAW_PROMPT=0; OTHER_APP=""
 for i in $(seq 1 45); do
   CUR=$(ver)
   if [ -n "$NEW_VER" ] && [ "$CUR" = "$NEW_VER" ]; then UPDATED=1; break; fi
@@ -55,6 +56,7 @@ for i in $(seq 1 45); do
   grep -qiE 'update (available|now)|new version|v?1\.0\.[0-9]+ is available|Download update' "$OUT/ui_$N.xml" 2>/dev/null && SAW_PROMPT=1
   P=$(pick)
   echo "step $N top=$TOP ver=$CUR texts: $(texts)" | tee -a "$OUT/steps.txt"
+  if echo "$TOP" | grep -qE "ResolverActivity|ChooserActivity|com\.termux"; then OTHER_APP="$TOP"; fi
   if [ -n "$P" ]; then set -- $P; echo "  tap '${*:3}' at $1,$2" | tee -a "$OUT/steps.txt"; adb shell input tap "$1" "$2"
   elif echo "$TOP" | grep -q "$PKG"; then
     if grep -q 'Tap anywhere' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input tap "$CX" "$CY"; echo "  tap anywhere $CX,$CY" >> "$OUT/steps.txt"
@@ -78,9 +80,28 @@ else
   [ "$UPDATED" = "1" ] && { [ "$FIRST" = "$NEWFIRST" ] && pass "updated in place: same install, no uninstall ($FIRST)" || fail "install time changed: $FIRST -> $NEWFIRST"; }
   sleep 3; adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 10
   adb shell pidof "$PKG" >/dev/null && pass "updated app opens" || fail "updated app not running after launch"
+  # Watch the screen for a while after the update: nothing else may pop up.
+  for k in 1 2 3; do
+    sleep 5
+    T=$(adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -oE "[a-z0-9_.]+/[A-Za-z0-9_.]+" | head -1)
+    echo "after update top=$T" >> "$OUT/steps.txt"
+    echo "$T" | grep -q "$PKG" || OTHER_APP="${OTHER_APP:-$T}"
+  done
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1; adb pull /sdcard/ui.xml "$OUT/after_update.ui.xml" >/dev/null 2>&1
+  adb exec-out screencap -p > "$OUT/step_after.png"
+  if [ "${MODE%%+*}" = "no-telegram" ]; then
+    if grep -q 'Telegram Cloud' "$OUT/after_update.ui.xml" 2>/dev/null; then fail "Telegram Cloud still visible on home after update"; else pass "no Telegram Cloud button on home after update"; fi
+  fi
+fi
+[ -z "$OTHER_APP" ] && pass "no other app or app chooser opened (only the system installer)" || fail "another app opened: $OTHER_APP"
+adb logcat -d | grep -E "START u0 .*vnd\.android\.package-archive" | sed -E 's/dat=[^ ]+/dat=<apk>/' > "$OUT/installer_starts.txt"
+NI=$(wc -l < "$OUT/installer_starts.txt"); note "installer launches: $NI"; cat "$OUT/installer_starts.txt"
+if [ "${MODE%%+*}" = "no-telegram" ] && [ "$NI" -gt 0 ]; then
+  grep -q "pkg=" "$OUT/installer_starts.txt" && pass "installer intent is addressed to the system installer only" || fail "installer intent is open to any app"
+  [ "$NI" -le 1 ] && pass "installer opened once" || fail "installer opened $NI times"
 fi
 C=$(adb logcat -d -b crash | grep -c "$PKG" || true)
 [ "$C" = "0" ] && pass "no crash" || fail "$C crash lines"
-for s in 1 $((N/2)) $N; do [ -f "$OUT/step_$s.png" ] && ffmpeg -loglevel error -y -i "$OUT/step_$s.png" -vf scale=360:-1 -q:v 6 "$OUT/s$s.jpg" && { echo "SHOT_BEGIN step_$s"; base64 -w0 "$OUT/s$s.jpg"; echo; echo "SHOT_END step_$s"; }; done
+for s in 1 $((N/2)) $N after; do [ -f "$OUT/step_$s.png" ] && ffmpeg -loglevel error -y -i "$OUT/step_$s.png" -vf scale=360:-1 -q:v 6 "$OUT/s$s.jpg" && { echo "SHOT_BEGIN step_$s"; base64 -w0 "$OUT/s$s.jpg"; echo; echo "SHOT_END step_$s"; }; done
 echo "FAIL=$FAIL" >> "$R"; cat "$OUT/steps.txt"; echo "== update log =="; cat "$OUT/update_log.txt"; cat "$R"
 exit 0

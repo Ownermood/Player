@@ -96,7 +96,9 @@ fun NavGraphBuilder.settingsNavGraph(
                     Setting.STATS -> navController.navigateToStats()
                     Setting.BACKUP_RESTORE -> navController.navigateToBackupRestore()
                     Setting.STORAGE -> navController.navigateToStorage()
-                    Setting.WATCH_PARTY -> navController.navigateToTelegramCloud()
+                    Setting.WATCH_PARTY -> {
+                        if (dev.roxy.kryptonplayer.core.model.FeatureFlags.TELEGRAM_CLOUD_ENABLED) navController.navigateToTelegramCloud()
+                    }
                     Setting.ABOUT -> navController.navigateToAboutPreferences()
                 }
             },

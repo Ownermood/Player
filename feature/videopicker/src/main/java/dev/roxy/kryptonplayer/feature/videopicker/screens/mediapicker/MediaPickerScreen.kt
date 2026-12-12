@@ -1031,13 +1031,15 @@ internal fun MediaPickerScreen(
                                         tint = MaterialTheme.colorScheme.onSurface,
                                         backdrop = backdrop,
                                     )
-                                    AnimatedTelegramButton(
-                                        onClick = {
-                                            CrashBreadcrumbs.recordClick("Telegram Cloud Icon", "Home Top Bar", "Navigating to Telegram Screen")
-                                            onTelegramClick()
-                                        },
-                                        backdrop = backdrop,
-                                    )
+                                    if (dev.roxy.kryptonplayer.core.model.FeatureFlags.TELEGRAM_CLOUD_ENABLED) {
+                                        AnimatedTelegramButton(
+                                            onClick = {
+                                                CrashBreadcrumbs.recordClick("Telegram Cloud Icon", "Home Top Bar", "Navigating to Telegram Screen")
+                                                onTelegramClick()
+                                            },
+                                            backdrop = backdrop,
+                                        )
+                                    }
                                     HeaderProfileAvatar(
                                         profilePicUri = profilePicUri,
                                         onClick = {
