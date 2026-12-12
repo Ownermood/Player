@@ -36,7 +36,9 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          rsync -a --delete --exclude='.git' --exclude='.github/workflows/player-build.yml' upstream/ repo/
+          # Preserve all local Actions workflows; the workflow token cannot
+          # create or update files under .github/workflows.
+          rsync -a --delete --exclude='.git' --exclude='.github/' upstream/ repo/
           git -C repo config user.name "github-actions[bot]"
           git -C repo config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git -C repo add -A
