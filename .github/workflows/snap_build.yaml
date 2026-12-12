@@ -1,0 +1,143 @@
+name: Publish Snap to Ubuntu Store
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      release_channel:
+        description: "Ubuntu Snap Store channel (default: stable)"
+        type: choice
+        options:
+          - stable
+          - candidate
+          - beta
+          - edge
+        required: false
+        default: stable
+
+concurrency:
+  group: snap-store-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  publish-snap:
+    name: Publish krypton-player Snap to Store
+    if: github.event_name != 'release' || github.event.release.draft != true
+    runs-on: ubuntu-latest
+    env:
+      HAS_SNAP_CREDS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Security Guardrail - Audit for Credential Leaks
+        run: python3 scripts/security_audit.py
+
+      - name: Verify Snap Store Credentials
+        if: ${{ env.HAS_SNAP_CREDS != 'true' }}
+        run: |
+          echo "::error::Missing SNAPCRAFT_STORE_CREDENTIALS repository secret."
+          exit 1
+
+      - name: Download Attached .snap from Published Release (or Build Fallback)
+        id: resolve_snap
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request
+          from pathlib import Path
+
+          snap_path = ""
+          if os.environ.get("GITHUB_EVENT_NAME") == "release":
+              ev_path = os.environ.get("GITHUB_EVENT_PATH", "")
+              if ev_path and os.path.isfile(ev_path):
+                  rel = json.loads(Path(ev_path).read_text(encoding="utf-8")).get("release") or {}
+                  for a in rel.get("assets") or []:
+                      name = str(a.get("name") or "")
+                      url = str(a.get("browser_download_url") or "")
+                      if name.endswith(".snap") and url.startswith("https://"):
+                          out = Path("/tmp") / name
+                          print(f"Downloading attached Snap asset {name}...")
+                          req = urllib.request.Request(url, headers={"User-Agent": "KryptonPlayer-CI/1.0"})
+                          with urllib.request.urlopen(req, timeout=300) as r, open(out, "wb") as f:
+                              while chunk := r.read(1024 * 1024):
+                                  f.write(chunk)
+                          snap_path = str(out)
+                          break
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as fh:
+              fh.write(f"snap={snap_path}\n")
+              fh.write(f"needs_build={'false' if snap_path else 'true'}\n")
+          PY
+
+      - name: Apply Dynamic Version (Fallback Build Only)
+        if: ${{ steps.resolve_snap.outputs.needs_build == 'true' }}
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          GITHUB_EVENT_PATH: ${{ github.event_path }}
+        run: |
+          OVERRIDE_VER=""
+          if [[ "${GITHUB_EVENT_NAME}" == "release" ]] && [[ -f "${GITHUB_EVENT_PATH}" ]]; then
+            OVERRIDE_VER="$(python3 -c 'import json, os; d = json.load(open(os.environ["GITHUB_EVENT_PATH"])); print((d.get("release") or {}).get("tag_name") or "")')"
+          fi
+          python3 scripts/version_sync.py \
+            --run-number "${{ github.run_number }}" \
+            --ref "${{ github.ref }}" \
+            --override "${OVERRIDE_VER}" \
+            --apply-linux
+
+      - name: Inject CI Build Config (Fallback Build Only)
+        if: ${{ steps.resolve_snap.outputs.needs_build == 'true' }}
+        env:
+          ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+          ARCH_CLIENT_KEY: ${{ secrets.ARCH_CLIENT_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import os
+          keys = ("ARCH_API_URL", "ARCH_CLIENT_KEY", "TMDB_API_KEY", "FANART_API_KEY", "OPENSUBTITLES_API_KEY", "SENTRY_DSN")
+          with open("linux/_ci_build_config.env", "w", encoding="utf-8") as fh:
+              for k in keys:
+                  v = (os.environ.get(k) or "").replace("\r", "").replace("\n", "").strip()
+                  fh.write(f"{k}={v}\n")
+          os.chmod("linux/_ci_build_config.env", 0o600)
+          PY
+
+      - name: Build Snap Package (Fallback Build Only)
+        id: snapcraft
+        if: ${{ steps.resolve_snap.outputs.needs_build == 'true' }}
+        uses: snapcore/action-build@v1
+        with:
+          path: linux
+          snapcraft-args: --platform amd64
+
+      - name: Clean Injected Secrets File
+        if: always()
+        run: rm -f linux/_ci_build_config.env
+
+      - name: Publish Snap to Ubuntu Store
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.resolve_snap.outputs.snap || steps.snapcraft.outputs.snap }}
+          release: ${{ inputs.release_channel || vars.SNAP_RELEASE_CHANNEL || 'stable' }}
+
+      - name: Upload Snap Store Icon & Metadata
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          SNAPCRAFT_BIN=$(command -v snapcraft || echo /snap/bin/snapcraft)
+          SNAP_FILE="${{ steps.resolve_snap.outputs.snap || steps.snapcraft.outputs.snap }}"
+          "${SNAPCRAFT_BIN}" upload-metadata "${SNAP_FILE}" --force || echo "Note: Snap metadata unchanged or already synced."

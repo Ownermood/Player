@@ -1,0 +1,594 @@
+name: Build APKs
+
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: 'Publish official GitHub release (notifies users)'
+        required: false
+        type: boolean
+        default: false
+  push:
+    branches: [ 'main', 'dev' ]
+    tags: [ 'v*' ]
+    paths-ignore:
+      - 'README.md'
+      - 'fastlane/**'
+      - 'assets/**'
+      - '.github/**/*.md'
+      - '.github/FUNDING.yml'
+      - '.github/ISSUE_TEMPLATE/**'
+  pull_request:
+    branches: [ 'main', 'dev' ]
+    paths-ignore:
+      - 'README.md'
+      - 'fastlane/**'
+      - 'assets/**'
+      - '.github/**/*.md'
+      - '.github/FUNDING.yml'
+      - '.github/ISSUE_TEMPLATE/**'
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+  discussions: write
+  actions: write
+
+jobs:
+  notifyTelegram:
+    name: Notify Telegram
+    if: github.event_name != 'pull_request' && github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.x'
+
+      - name: Security Guardrail - Audit for Credential Leaks
+        run: |
+          python scripts/security_audit.py
+
+      - name: Install Dependencies
+        run: |
+          pip install requests
+
+      - name: Send a message to Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          OWNER_CHAT_ID: ${{ secrets.OWNER_CHAT_ID }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          TOPIC_ID: ${{ secrets.TOPIC_ID }}
+          IS_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.release == true }}
+        run: |
+          python ./.github/workflows/notify_telegram.py
+        continue-on-error: true
+
+  build:
+    name: Build Release & Debug APKs
+    if: github.actor != 'dependabot[bot]' && github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.app_version.outputs.version }}
+      version_code: ${{ steps.app_version.outputs.version_code }}
+      tag_name: ${{ steps.app_version.outputs.tag_name }}
+      release_id: ${{ steps.draft_release.outputs.id || steps.public_release.outputs.id }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Security Guardrail - Audit for Credential Leaks
+        run: |
+          python3 scripts/security_audit.py
+
+      - name: Set Up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: 17
+          distribution: temurin
+
+      - name: Set Up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+          cache-cleanup: on-success
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/dev' }}
+
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Resolve build hash
+        id: build_hash
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_REF}" = "refs/heads/dev" ]; then
+            echo "value=${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+          else
+            echo "value=" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Ensure Google Services Configuration
+        env:
+          GOOGLE_SERVICES_CONTENT: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        shell: bash
+        run: |
+          if [ ! -f "app/google-services.json" ]; then
+            if [ -n "$GOOGLE_SERVICES_CONTENT" ]; then
+              printf "%s\n" "$GOOGLE_SERVICES_CONTENT" > app/google-services.json
+            elif [ -f "app/google-services.json.example" ]; then
+              cp app/google-services.json.example app/google-services.json
+            fi
+          fi
+          # Strictly validate JSON; fallback to clean template if invalid
+          python3 -c "import json; json.load(open('app/google-services.json'))" || cp app/google-services.json.example app/google-services.json
+
+      - name: Ensure Clean Release Keystore
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
+        run: |
+          if [ ! -f "app/release.keystore" ]; then
+            if [ -n "$KEYSTORE_BASE64" ]; then
+              echo "$KEYSTORE_BASE64" | base64 -d > app/release.keystore
+              echo "✅ Restored release.keystore from secret"
+            else
+              keytool -genkeypair -v \
+                -keystore app/release.keystore \
+                -alias archplayer \
+                -keyalg RSA \
+                -keysize 2048 \
+                -validity 10000 \
+                -storepass "${KEYSTORE_PASSWORD:-your_keystore_password_here}" \
+                -keypass "${KEY_PASSWORD:-your_key_password_here}" \
+                -dname "CN=Arch Player, OU=Mobile, O=ArchPlayer, L=New Delhi, ST=Delhi, C=IN"
+            fi
+          else
+            echo "✅ Using release keystore"
+          fi
+
+      - name: Ensure Native TDLib (libtdjni.so) Binaries
+        run: |
+          echo "=== 🔍 Checking Native TDLib (libtdjni.so) ==="
+          mkdir -p core/data/src/main/jniLibs/arm64-v8a core/data/src/main/jniLibs/armeabi-v7a core/data/libs
+
+          ARM64_SO="core/data/src/main/jniLibs/arm64-v8a/libtdjni.so"
+          ARM32_SO="core/data/src/main/jniLibs/armeabi-v7a/libtdjni.so"
+          TDLIB_JAR="core/data/libs/tdlib.jar"
+
+          # Check if valid binary and matching jar already exist
+          if [ ! -f "$ARM64_SO" ] || [ ! -f "$TDLIB_JAR" ]; then
+            echo "📥 Downloading official prebuilt TDLib AAR from GitHub releases..."
+            curl -L -o /tmp/tdlib-core.aar "https://github.com/AkashPriyadarshii/tdlib-android/releases/download/v0.1.0/core-release.aar"
+            unzip -q /tmp/tdlib-core.aar "jni/arm64-v8a/libtdjni.so" -d /tmp/
+            unzip -q /tmp/tdlib-core.aar "jni/armeabi-v7a/libtdjni.so" -d /tmp/
+            unzip -q /tmp/tdlib-core.aar "classes.jar" -d /tmp/
+            cp /tmp/jni/arm64-v8a/libtdjni.so "$ARM64_SO"
+            cp /tmp/jni/armeabi-v7a/libtdjni.so "$ARM32_SO"
+            cp /tmp/classes.jar "$TDLIB_JAR"
+            rm -rf /tmp/tdlib-core.aar /tmp/jni /tmp/classes.jar
+          fi
+
+          echo "Listing native libraries:"
+          ls -lh core/data/src/main/jniLibs/arm64-v8a/
+          ls -lh core/data/src/main/jniLibs/armeabi-v7a/
+
+          # Strict Nagram-style validation before building
+          if [ ! -f "$ARM64_SO" ]; then
+            echo "❌ CRITICAL ERROR: arm64-v8a libtdjni.so is MISSING!"
+            exit 1
+          fi
+          if [ ! -f "$ARM32_SO" ]; then
+            echo "❌ CRITICAL ERROR: armeabi-v7a libtdjni.so is MISSING!"
+            exit 1
+          fi
+          echo "✅ Native TDLib libraries validated successfully!"
+
+      - name: Fetch Private Agni Native Libraries (Cloudflare Edge)
+        shell: bash
+        env:
+          AGNI_ARTIFACT_URL: ${{ secrets.AGNI_ARTIFACT_URL }}
+          AGNI_ARTIFACT_TOKEN: ${{ secrets.AGNI_ARTIFACT_TOKEN }}
+          AGNI_VERSION: ${{ secrets.AGNI_VERSION }}
+        run: |
+          if [ -z "${AGNI_ARTIFACT_URL}" ] || [ -z "${AGNI_ARTIFACT_TOKEN}" ]; then
+            echo "ℹ️ AGNI_ARTIFACT_URL / AGNI_ARTIFACT_TOKEN not set; building with Kotlin fallback only."
+            exit 0
+          fi
+
+          BASE_URL="${AGNI_ARTIFACT_URL%/}"
+          VER="${AGNI_VERSION:-v1}"
+          mkdir -p core/agni/src/main/jniLibs/arm64-v8a core/agni/src/main/jniLibs/armeabi-v7a
+
+          MANIFEST_CODE=$(curl -sS -o /tmp/agni_manifest.json -w "%{http_code}" -H "Authorization: Bearer ${AGNI_ARTIFACT_TOKEN}" "${BASE_URL}/artifacts/${VER}/manifest.json")
+          if [ "$MANIFEST_CODE" = "401" ]; then
+            echo "❌ Unauthorized against Cloudflare Edge (${BASE_URL}); check AGNI_ARTIFACT_TOKEN secret!"
+            exit 1
+          elif [ "$MANIFEST_CODE" != "200" ]; then
+            echo "ℹ️ Agni native artifacts not yet available at ${BASE_URL} (HTTP ${MANIFEST_CODE}); continuing with Kotlin fallback."
+            rm -f /tmp/agni_manifest.json
+            if [ "${AGNI_REQUIRE_NATIVE:-false}" = "true" ]; then
+              exit 1
+            fi
+            exit 0
+          fi
+
+          MANIFEST_JSON=$(cat /tmp/agni_manifest.json)
+          rm -f /tmp/agni_manifest.json
+          for abi in arm64-v8a armeabi-v7a; do
+            OUT_SO="core/agni/src/main/jniLibs/${abi}/libkrypton_agni.so"
+            curl -fsSL -H "Authorization: Bearer ${AGNI_ARTIFACT_TOKEN}" "${BASE_URL}/artifacts/${VER}/${abi}/libkrypton_agni.so" -o "$OUT_SO"
+            EXPECTED_SHA=$(python3 -c 'import json,sys; m=json.loads(sys.argv[1]); print(m["abis"][sys.argv[2]]["sha256"])' "$MANIFEST_JSON" "$abi")
+            ACTUAL_SHA=$(sha256sum "$OUT_SO" | awk '{print $1}')
+            if [ "$EXPECTED_SHA" != "$ACTUAL_SHA" ]; then
+              echo "❌ SHA-256 mismatch for ${abi} libkrypton_agni.so!"
+              exit 1
+            fi
+          done
+          echo "✅ Verified private Agni .so binaries from Cloudflare Edge (${VER})"
+
+      - name: Generate Dynamic App Version
+        id: app_version
+        shell: bash
+        run: |
+          python3 scripts/version_sync.py \
+            --run-number "${{ github.run_number }}" \
+            --ref "${{ github.ref }}" \
+            --github-env \
+            --github-output
+
+      - name: Build Project with gradle (Release with R8 Minify & ShrinkResources)
+        run: ./gradlew :app:assembleRelease -Dandroid.enableR8.fullMode=false -x test -x lint
+        env:
+          APP_VERSION_NAME: ${{ steps.app_version.outputs.version }}
+          APP_VERSION_CODE: ${{ steps.app_version.outputs.version_code }}
+          ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+          ARCH_CLIENT_KEY: ${{ secrets.ARCH_CLIENT_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
+      - name: Strict Verify libtdjni.so in Built APKs (Nagram-style)
+        run: |
+          echo "=== 🔍 Strict Verification of Native TDLib (libtdjni.so) in APKs ==="
+          FAILED=0
+          for apk in ./app/build/outputs/apk/release/*arm64-v8a*.apk ./app/build/outputs/apk/release/*universal*.apk; do
+            if [ -f "$apk" ]; then
+              echo "Inspecting: $(basename "$apk")"
+              if unzip -l "$apk" | grep -E "lib/(arm64-v8a|armeabi-v7a)/libtdjni\.so"; then
+                echo "✅ VERIFIED: libtdjni.so successfully found inside $(basename "$apk")"
+              else
+                echo "❌ CRITICAL ERROR: libtdjni.so is NOT found inside $(basename "$apk")!"
+                FAILED=1
+              fi
+            fi
+          done
+
+          if [ $FAILED -ne 0 ]; then
+            echo "❌ BUILD FAILED: One or more target APKs are missing libtdjni.so! Aborting release."
+            exit 1
+          fi
+          echo "🎉 ALL TARGET APKS PASS STRICT NATIVE TDLIB VERIFICATION!"
+
+      # Send built APK directly to Owner's Telegram & register update (saves 100% of GitHub Actions artifact quota)
+      - name: Send APK to Telegram Owner & Register Update
+        if: github.event_name != 'pull_request'
+        continue-on-error: true
+        run: |
+          echo "=== 🚀 Installing Pyrogram, TgCrypto & Requests for MTProto 2.0 Uploads (up to 2GB) ==="
+          pip install --quiet pyrogram tgcrypto requests
+          echo "=== 🚀 Sending Built APK via Pyrogram MTProto 2.0 ==="
+          python3 scripts/telegram_upload.py
+        env:
+          VERSION: ${{ steps.app_version.outputs.version }}
+          VERSION_CODE: ${{ steps.app_version.outputs.version_code }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          API_ID: ${{ secrets.API_ID }}
+          API_HASH: ${{ secrets.API_HASH }}
+          OWNER_CHAT_ID: ${{ secrets.OWNER_CHAT_ID || secrets.CHAT_ID }}
+          ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+          IS_RELEASE: ${{ github.event_name == 'workflow_dispatch' && inputs.release == true }}
+
+      # Never auto-publishes without explicit permission (uploads directly to Draft Release; 0 Actions Artifact quota used)
+      - name: Upload Silent Draft Release (Android APKs, No User Notification)
+        id: draft_release
+        if: (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && !(github.event_name == 'workflow_dispatch' && inputs.release == true) && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.app_version.outputs.tag_name }}
+          name: "KryptonPlayer ${{ steps.app_version.outputs.tag_name }} (Draft Build)"
+          body: |
+            ### ⚡ KryptonPlayer ${{ steps.app_version.outputs.tag_name }} (Silent Draft Build)
+            - Uploaded silently as a **Draft** so users & GitHub watchers are **not** notified without your permission.
+            - Includes **Android APKs** + **Linux Flatpak (`KryptonPlayer-linux-x86_64.flatpak`)** + **Ubuntu Snap (`krypton-player_*_amd64.snap`)** + Linux source archive.
+            - Click **Edit → Publish release** on GitHub whenever you are ready to release to users.
+          draft: true
+          prerelease: false
+          make_latest: false
+          files: |
+            ./app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Create Official Release (Manual Approved Dispatch Only)
+        id: public_release
+        if: github.event_name == 'workflow_dispatch' && inputs.release == true && (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.app_version.outputs.tag_name }}
+          name: "KryptonPlayer ${{ steps.app_version.outputs.tag_name }} (Android + Linux)"
+          body: |
+            ### ⚡ KryptonPlayer ${{ steps.app_version.outputs.tag_name }} Release
+            - **Android APKs**: R8-optimized release builds with verified native TDLib (`libtdjni.so`).
+            - **Linux Desktop (`KryptonPlayer-linux-x86_64.flatpak` & `krypton-player_*_amd64.snap`)**: Self-contained GTK4 + Libadwaita + `libmpv` Flatpak & Ubuntu Snap packages.
+          draft: false
+          prerelease: false
+          make_latest: true
+          files: |
+            ./app/build/outputs/apk/release/*.apk
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  build-linux-flatpak:
+    name: Build Linux Flatpak (.flatpak Bundle)
+    needs: [build]
+    if: >-
+      needs.build.result == 'success' &&
+      needs.build.outputs.release_id != '' &&
+      github.actor != 'dependabot[bot]' &&
+      github.actor != 'renovate[bot]' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+      options: --privileged
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply Unified Dynamic Version to Linux Build
+        run: python3 scripts/version_sync.py --apply-linux --version "${{ needs.build.outputs.version }}"
+
+      - name: Inject CI API Config for Flatpak Build
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import os
+          keys = ("ARCH_API_URL", "ARCH_CLIENT_KEY", "TMDB_API_KEY", "FANART_API_KEY", "OPENSUBTITLES_API_KEY", "SENTRY_DSN")
+          with open("linux/_ci_build_config.env", "w", encoding="utf-8") as fh:
+              for k in keys:
+                  v = (os.environ.get(k) or "").replace("\r", "").replace("\n", "").strip()
+                  fh.write(f"{k}={v}\n")
+          os.chmod("linux/_ci_build_config.env", 0o600)
+          print("Baked CI API config status -> ARCH_API_URL set:", bool((os.environ.get("ARCH_API_URL") or "").strip()))
+          PY
+        env:
+          ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+          ARCH_CLIENT_KEY: ${{ secrets.ARCH_CLIENT_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+
+      - name: Build Self-Contained Krypton Player Flatpak Bundle
+        uses: flatpak/flatpak-github-actions/flatpak-builder@v6
+        with:
+          bundle: KryptonPlayer-linux-x86_64.flatpak
+          manifest-path: linux/build-aux/flatpak/io.github.roxybasicneedbot.Krypton-Player.json
+          cache-key: flatpak-builder-${{ github.sha }}
+          upload-artifact: false
+
+      - name: Clean CI Secret File Before Packaging Source
+        if: always()
+        run: rm -f linux/_ci_build_config.env
+
+      - name: Package Source Archive & Checksums
+        run: |
+          test ! -e linux/_ci_build_config.env
+          mkdir -p dist-linux
+          cp KryptonPlayer-linux-x86_64.flatpak dist-linux/
+          if command -v xz >/dev/null 2>&1; then
+            SRC_ARC="KryptonPlayer-linux-source.tar.xz"
+            tar -cJf "dist-linux/${SRC_ARC}" --exclude="linux/_build" --exclude="linux/**/__pycache__" --exclude="linux/_ci_build_config.env" --exclude="linux/*.env" linux/
+          else
+            SRC_ARC="KryptonPlayer-linux-source.tar.gz"
+            tar -czf "dist-linux/${SRC_ARC}" --exclude="linux/_build" --exclude="linux/**/__pycache__" --exclude="linux/_ci_build_config.env" --exclude="linux/*.env" linux/
+          fi
+          (cd dist-linux && sha256sum KryptonPlayer-linux-x86_64.flatpak "${SRC_ARC}" > KryptonPlayer-linux.sha256)
+          ls -lh dist-linux/
+
+      - name: Upload Linux Bundle Directly to Release (Zero Actions Artifact Storage)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          release_id = os.environ["RELEASE_ID"]
+          token = os.environ["GITHUB_TOKEN"]
+          headers_json = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          assets_url = f"https://api.github.com/repos/{repo}/releases/{release_id}/assets?per_page=100"
+          req = urllib.request.Request(assets_url, headers=headers_json)
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              existing = {a["name"]: a["id"] for a in json.loads(resp.read().decode("utf-8"))}
+
+          files = sorted(glob.glob("dist-linux/*"))
+          if not files:
+              sys.exit("No Linux release assets found in dist-linux/")
+
+          for path in files:
+              name = os.path.basename(path)
+              if name in existing:
+                  del_url = f"https://api.github.com/repos/{repo}/releases/assets/{existing[name]}"
+                  del_req = urllib.request.Request(del_url, headers=headers_json, method="DELETE")
+                  with urllib.request.urlopen(del_req, timeout=60):
+                      pass
+
+              upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={urllib.parse.quote(name)}"
+              with open(path, "rb") as fh:
+                  data = fh.read()
+              up_headers = {**headers_json, "Content-Type": "application/octet-stream"}
+              for attempt in range(1, 4):
+                  try:
+                      up_req = urllib.request.Request(upload_url, data=data, headers=up_headers, method="POST")
+                      with urllib.request.urlopen(up_req, timeout=300) as resp:
+                          print(f"Uploaded {name} ({len(data)} bytes) -> HTTP {resp.status}")
+                      break
+                  except urllib.error.HTTPError as exc:
+                      body = exc.read().decode("utf-8", errors="replace")
+                      if attempt == 3 or exc.code < 500:
+                          raise RuntimeError(f"Failed uploading {name}: HTTP {exc.code} {body}") from exc
+                      time.sleep(attempt * 3)
+          PY
+
+  build-linux-snap:
+    name: Build & Auto-Publish Linux Snap (.snap Bundle)
+    needs: [build]
+    if: >-
+      needs.build.result == 'success' &&
+      needs.build.outputs.release_id != '' &&
+      github.actor != 'dependabot[bot]' &&
+      github.actor != 'renovate[bot]' &&
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/dev' || startsWith(github.ref, 'refs/tags/v'))
+    runs-on: ubuntu-latest
+    env:
+      HAS_SNAP_CREDS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS != '' }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Apply Unified Dynamic Version to Linux Build
+        run: python3 scripts/version_sync.py --apply-linux --version "${{ needs.build.outputs.version }}"
+
+      - name: Inject CI API Config for Snap Build
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import os
+          keys = ("ARCH_API_URL", "ARCH_CLIENT_KEY", "TMDB_API_KEY", "FANART_API_KEY", "OPENSUBTITLES_API_KEY", "SENTRY_DSN")
+          with open("linux/_ci_build_config.env", "w", encoding="utf-8") as fh:
+              for k in keys:
+                  v = (os.environ.get(k) or "").replace("\r", "").replace("\n", "").strip()
+                  fh.write(f"{k}={v}\n")
+          os.chmod("linux/_ci_build_config.env", 0o600)
+          PY
+        env:
+          ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+          ARCH_CLIENT_KEY: ${{ secrets.ARCH_CLIENT_KEY }}
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+          OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+
+      - name: Build Snap Package (amd64)
+        id: snapcraft
+        uses: snapcore/action-build@v1
+        with:
+          path: linux
+          snapcraft-args: --platform amd64
+
+      - name: Clean Injected Secrets File
+        if: always()
+        run: rm -f linux/_ci_build_config.env
+
+      - name: Verify Snap Metadata & Package Checksum
+        run: |
+          SNAP_FILE="${{ steps.snapcraft.outputs.snap }}"
+          test -f "${SNAP_FILE}"
+          if command -v unsquashfs >/dev/null 2>&1; then
+            unsquashfs -l "${SNAP_FILE}" meta/gui | grep -q "meta/gui/icon.png"
+            unsquashfs -l "${SNAP_FILE}" meta/gui | grep -q "meta/gui/krypton-player.desktop"
+          fi
+          mkdir -p dist-snap
+          cp "${SNAP_FILE}" dist-snap/
+          (cd dist-snap && sha256sum "$(basename "${SNAP_FILE}")" > "$(basename "${SNAP_FILE}").sha256")
+          ls -lh dist-snap/
+
+      - name: Attach Snap Directly to Unified Release Bundle
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          RELEASE_ID: ${{ needs.build.outputs.release_id }}
+        run: |
+          python3 - <<'PY'
+          import glob, json, os, sys, time, urllib.error, urllib.parse, urllib.request
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          release_id = os.environ["RELEASE_ID"]
+          token = os.environ["GITHUB_TOKEN"]
+          headers_json = {
+              "Authorization": f"Bearer {token}",
+              "Accept": "application/vnd.github+json",
+              "X-GitHub-Api-Version": "2022-11-28",
+          }
+
+          assets_url = f"https://api.github.com/repos/{repo}/releases/{release_id}/assets?per_page=100"
+          req = urllib.request.Request(assets_url, headers=headers_json)
+          with urllib.request.urlopen(req, timeout=60) as resp:
+              existing = {a["name"]: a["id"] for a in json.loads(resp.read().decode("utf-8"))}
+
+          files = sorted(glob.glob("dist-snap/*"))
+          if not files:
+              sys.exit("No Snap release assets found in dist-snap/")
+
+          for path in files:
+              name = os.path.basename(path)
+              if name in existing:
+                  del_url = f"https://api.github.com/repos/{repo}/releases/assets/{existing[name]}"
+                  del_req = urllib.request.Request(del_url, headers=headers_json, method="DELETE")
+                  with urllib.request.urlopen(del_req, timeout=60):
+                      pass
+
+              upload_url = f"https://uploads.github.com/repos/{repo}/releases/{release_id}/assets?name={urllib.parse.quote(name)}"
+              with open(path, "rb") as fh:
+                  data = fh.read()
+              up_headers = {**headers_json, "Content-Type": "application/octet-stream"}
+              for attempt in range(1, 4):
+                  try:
+                      up_req = urllib.request.Request(upload_url, data=data, headers=up_headers, method="POST")
+                      with urllib.request.urlopen(up_req, timeout=300) as resp:
+                          print(f"Uploaded {name} ({len(data)} bytes) to unified release {release_id} -> HTTP {resp.status}")
+                      break
+                  except urllib.error.HTTPError as exc:
+                      body = exc.read().decode("utf-8", errors="replace")
+                      if attempt == 3 or exc.code < 500:
+                          raise RuntimeError(f"Failed uploading {name}: HTTP {exc.code} {body}") from exc
+                      time.sleep(attempt * 3)
+          PY
+
+      - name: Auto-Publish Snap to Ubuntu Snap Store
+        if: ${{ env.HAS_SNAP_CREDS == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        uses: snapcore/action-publish@v1
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        with:
+          snap: ${{ steps.snapcraft.outputs.snap }}
+          release: ${{ vars.SNAP_RELEASE_CHANNEL || 'stable,edge' }}
+
+      - name: Sync Snap Store Icon & Metadata
+        if: ${{ env.HAS_SNAP_CREDS == 'true' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+        env:
+          SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+        run: |
+          SNAPCRAFT_BIN=$(command -v snapcraft || echo /snap/bin/snapcraft)
+          "${SNAPCRAFT_BIN}" upload-metadata "${{ steps.snapcraft.outputs.snap }}" --force || echo "Note: Snap metadata unchanged or already synced."

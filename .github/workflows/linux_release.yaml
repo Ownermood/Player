@@ -1,0 +1,126 @@
+name: Linux Validation & Flathub Lint
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_version:
+        description: "Override version (e.g. 0.16.78)"
+        required: false
+        default: ""
+  push:
+    branches: [ "main", "dev" ]
+    paths:
+      - "linux/**"
+      - "scripts/version_sync.py"
+      - ".github/workflows/linux_release.yaml"
+  pull_request:
+    branches: [ "main", "dev" ]
+    paths:
+      - "linux/**"
+      - "scripts/version_sync.py"
+      - ".github/workflows/linux_release.yaml"
+
+concurrency:
+  group: linux-release-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-test:
+    name: Audit, Validate & Test Krypton Linux
+    runs-on: ubuntu-latest
+    env:
+      ARCH_API_URL: ${{ secrets.ARCH_API_URL }}
+      ARCH_CLIENT_KEY: ${{ secrets.ARCH_CLIENT_KEY }}
+      TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+      FANART_API_KEY: ${{ secrets.FANART_API_KEY }}
+      OPENSUBTITLES_API_KEY: ${{ secrets.OPENSUBTITLES_API_KEY }}
+      SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+    outputs:
+      version: ${{ steps.resolve_version.outputs.version }}
+      tag_name: ${{ steps.resolve_version.outputs.tag_name }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Security Guardrail - Audit for Credential Leaks
+        run: python3 scripts/security_audit.py
+
+      - name: Resolve Dynamic Linux Version
+        id: resolve_version
+        shell: bash
+        run: |
+          python3 scripts/version_sync.py \
+            --run-number "${{ github.run_number }}" \
+            --ref "${{ github.ref }}" \
+            --override "${{ inputs.release_version || '' }}" \
+            --github-output \
+            --apply-linux
+
+      - name: Install Linux Validation & Runtime Test Dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            appstream \
+            desktop-file-utils \
+            ffmpeg \
+            gettext \
+            gir1.2-gtk-4.0 \
+            libglib2.0-dev-bin \
+            python3-gi \
+            python3-gi-cairo \
+            xz-utils
+
+      - name: Generate Build Config & Validate Python Sources
+        run: |
+          mkdir -p /tmp/krypton-ci-build
+          python3 linux/gen_build_config.py . /tmp/krypton-ci-build/build_config.py
+          python3 -m compileall -q linux/src linux/tests /tmp/krypton-ci-build/build_config.py
+          rm -rf /tmp/krypton-ci-build
+
+      - name: Validate GSettings Schema, Desktop Entry & AppStream Metadata
+        run: |
+          glib-compile-schemas --strict --dry-run linux/data
+          cp linux/data/io.github.roxybasicneedbot.Krypton-Player.desktop.in /tmp/io.github.roxybasicneedbot.Krypton-Player.desktop
+          desktop-file-validate /tmp/io.github.roxybasicneedbot.Krypton-Player.desktop
+          rm -f /tmp/io.github.roxybasicneedbot.Krypton-Player.desktop
+          python3 - <<'PY'
+          import xml.etree.ElementTree as ET
+          ET.parse("linux/data/io.github.roxybasicneedbot.Krypton-Player.metainfo.xml.in")
+          ET.parse("linux/src/krypton-player.gresource.xml")
+          print("XML validation passed")
+          PY
+
+      - name: Run Linux Core Unit Tests
+        run: |
+          cd linux
+          GSETTINGS_BACKEND=memory python3 -B -m unittest discover -s tests -v
+
+      - name: Package Clean Linux Source Tarball
+        run: |
+          mkdir -p dist
+          TAR_NAME="KryptonPlayer-linux-source-v${{ steps.resolve_version.outputs.version }}.tar.xz"
+          tar -cJf "dist/${TAR_NAME}" \
+            --exclude="linux/_build" \
+            --exclude="linux/**/__pycache__" \
+            linux/
+          (cd dist && sha256sum "${TAR_NAME}" > "${TAR_NAME}.sha256")
+          ls -lh dist/
+          rm -rf dist
+
+  flathub-lint:
+    name: Flathub Manifest Lint
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/flathub-infra/flatpak-github-actions:gnome-50
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run official flatpak-builder-lint on Flathub manifest
+        run: |
+          if [[ -f "linux/build-aux/flatpak/flathub/io.github.roxybasicneedbot.Krypton-Player.json" ]]; then
+            flatpak-builder-lint manifest linux/build-aux/flatpak/flathub/io.github.roxybasicneedbot.Krypton-Player.json
+          fi

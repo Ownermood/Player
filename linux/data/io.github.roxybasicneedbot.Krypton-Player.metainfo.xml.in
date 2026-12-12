@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.roxybasicneedbot.Krypton-Player</id>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>GPL-3.0-or-later</project_license>
+
+  <translation type="gettext">krypton-player</translation>
+  <launchable type="desktop-id">io.github.roxybasicneedbot.Krypton-Player.desktop</launchable>
+  <content_rating type="oars-1.1" />
+
+  <url type="homepage">https://github.com/RoxyBasicNeedBot/Krypton-Player</url>
+  <url type="bugtracker">https://github.com/RoxyBasicNeedBot/Krypton-Player/issues</url>
+  <url type="vcs-browser">https://github.com/RoxyBasicNeedBot/Krypton-Player</url>
+  <url type="contact">https://t.me/KryptonPlayer</url>
+
+  <developer id="io.github.roxybasicneedbot">
+    <name translate="no">RoxyBasicNeedBot</name>
+  </developer>
+
+  <name translate="no">Krypton Player</name>
+  <summary>Modern Linux video and music player powered by libmpv</summary>
+  <description>
+    <p>Krypton Player is a sleek GTK4 and libmpv desktop media player combining a distraction-free cinema viewport with an organized Home, Videos, Music, Queue, Explore, and Telegram Cloud hub.</p>
+    <ul>
+      <li>Screenbox-inspired collapsible sidebar with Home, Videos, Music, and Play Queue</li>
+      <li>Hardware-accelerated libmpv playback with custom GL shaders, A-B loop, and OSD controls</li>
+      <li>Full audio/subtitle track switching, live synchronization, and MPRIS2 media key integration</li>
+      <li>Automatic media folder scanning, quick resume cards, and floating Mini-Player bar</li>
+    </ul>
+  </description>
+
+  <branding>
+    <color type="primary" scheme_preference="light">#E5E5E5</color>
+    <color type="primary" scheme_preference="dark">#141418</color>
+  </branding>
+
+  <screenshots>
+    <screenshot type="default">
+      <image>https://raw.githubusercontent.com/RoxyBasicNeedBot/Krypton-Player/main/linux/screenshots/window.png</image>
+      <caption>Home and Recent media hub</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/RoxyBasicNeedBot/Krypton-Player/main/linux/screenshots/options.png</image>
+      <caption>Video folders and media grid</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/RoxyBasicNeedBot/Krypton-Player/main/linux/screenshots/music.png</image>
+      <caption>Music library and floating mini-player</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/RoxyBasicNeedBot/Krypton-Player/main/linux/screenshots/video.png</image>
+      <caption>Distraction-free libmpv cinema playback</caption>
+    </screenshot>
+    <screenshot>
+      <image>https://raw.githubusercontent.com/RoxyBasicNeedBot/Krypton-Player/main/linux/screenshots/preferences.png</image>
+      <caption>Library and playback preferences</caption>
+    </screenshot>
+  </screenshots>
+
+  <provides>
+    <binary>krypton-player</binary>
+  </provides>
+
+  <categories>
+    <category>AudioVideo</category>
+    <category>Audio</category>
+    <category>Video</category>
+    <category>Player</category>
+  </categories>
+
+  <recommends>
+    <control>keyboard</control>
+    <control>pointing</control>
+    <control>touch</control>
+  </recommends>
+  <requires>
+    <display_length compare="ge">360</display_length>
+  </requires>
+
+  <releases>
+    <release version="0.16.4" date="2026-12-12">
+      <description translate="no">
+        <ul>
+          <li>Unified Android and Linux dynamic versioning aligned with Chromium/libmpv cinema shell</li>
+          <li>Non-unique Snap D-Bus launch compatibility and native faulthandler + Sentry crash telemetry</li>
+          <li>Added Media Folder Scanner, Music Library (Songs, Albums, Artists), and active Play Queue</li>
+          <li>Integrated Explore catalog API and token-authenticated Telegram Cloud browser</li>
+        </ul>
+      </description>
+    </release>
+  </releases>
+
+</component>
