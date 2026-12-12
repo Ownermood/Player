@@ -244,7 +244,6 @@
     <string name="shuffle_on">Aléatoire activé</string>
     <string name="shuffle_off">Aléatoire désactivé</string>
     <string name="crash_screen_title">Oups</string>
-    <string name="crash_screen_subtitle">On dirait que %s a rencontré une erreur inattendue. Pensez à partager les journaux d\'erreur sur la page GitHub.</string>
     <string name="crash_screen_logs_title">Journaux d\'erreur :</string>
     <string name="crash_screen_share">Partager les journaux d\'erreur</string>
     <string name="crash_screen_restart">Redémarrer l\'application</string>

@@ -107,7 +107,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 import kotlin.math.roundToInt
 
-private const val GITHUB_REPO_URL = "https://github.com/Ownermood/Player"
+private const val GITHUB_REPO_URL = "https://t.me/VillanCommunity"
 private const val TELEGRAM_URL = "https://t.me/VillanCommunity"
 private const val NEXT_PLAYER_REPO_URL = "https://github.com/anilbeesetti/nextplayer"
 private const val AGPL_V3_URL = "https://www.gnu.org/licenses/agpl-3.0.html"
@@ -879,25 +879,6 @@ fun MochySettingsView(
             SettingsItemDivider()
 
             SettingsRowItem(
-                title = "GitHub Repository",
-                subtitle = GITHUB_REPO_URL,
-                icon = Icons.Rounded.Code,
-                iconContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                iconContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                trailing = {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
-                        contentDescription = "Open in browser",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                },
-                onClick = { openWebUrl(GITHUB_REPO_URL) }
-            )
-
-            SettingsItemDivider()
-
-            SettingsRowItem(
                 title = "Telegram Community",
                 subtitle = "Join @VillanCommunity for support & releases",
                 icon = Icons.Rounded.Cloud,
@@ -1083,11 +1064,6 @@ fun MochySettingsView(
                     )
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { openWebUrl(NEXT_PLAYER_REPO_URL) }) {
-                    Text("Next Player GitHub")
-                }
-            },
             confirmButton = {
                 TextButton(onClick = { showCreditsDialog = false }) {
                     Text("Close")
@@ -1135,10 +1111,7 @@ fun MochySettingsView(
             onCancelDownload = {
                 resolvedUpdateManager.cancelDownload()
             },
-            onOpenReleaseUrl = {
-                val url = effectiveUpdateInfo.releaseUrl.ifBlank { GITHUB_REPO_URL }
-                openWebUrl(url)
-            }
+            onOpenReleaseUrl = null
         )
     }
 }

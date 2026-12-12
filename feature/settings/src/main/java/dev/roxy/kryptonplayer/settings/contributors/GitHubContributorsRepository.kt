@@ -33,7 +33,7 @@ object GitHubContributorsRepository {
     @Volatile
     private var cachedContributors: List<ContributorUiModel>? = null
 
-    fun fallbackContributors(): List<ContributorUiModel> = listOf(
+    fun fallbackContributors(): List<ContributorUiModel> = if (!CONTRIBUTORS_ENABLED) emptyList() else listOf(
         ContributorUiModel(
             login = LEAD_DEV_LOGIN,
             avatarUrl = "https://github.com/$LEAD_DEV_LOGIN.png?size=160",
@@ -45,8 +45,12 @@ object GitHubContributorsRepository {
 
     fun getCachedContributors(): List<ContributorUiModel> = cachedContributors.orEmpty()
 
+    /** The contributors list is not shown in Villan Player, so nothing is fetched. */
+    private const val CONTRIBUTORS_ENABLED = false
+
     suspend fun fetchContributors(forceRefresh: Boolean = false): List<ContributorUiModel> =
         withContext(Dispatchers.IO) {
+            if (!CONTRIBUTORS_ENABLED) return@withContext emptyList()
             if (!forceRefresh) {
                 cachedContributors?.let { return@withContext it }
             }

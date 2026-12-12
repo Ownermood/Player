@@ -247,7 +247,6 @@
     <string name="shuffle_on">啟用隨機播放</string>
     <string name="shuffle_off">停用隨機播放</string>
     <string name="crash_screen_title">糟糕</string>
-    <string name="crash_screen_subtitle">%s 可能發生無法預期的錯誤。\n請試著前往 GitHub 張貼問題並分享錯誤報告。</string>
     <string name="crash_screen_logs_title">錯誤報告：</string>
     <string name="crash_screen_share">分享錯誤報告</string>
     <string name="crash_screen_restart">重新啟動應用程式</string>

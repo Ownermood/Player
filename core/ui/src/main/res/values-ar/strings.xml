@@ -247,7 +247,6 @@
     <string name="shuffle_on">الخلط مفعل</string>
     <string name="shuffle_off">الخلط موقف</string>
     <string name="crash_screen_title">اوبس</string>
-    <string name="crash_screen_subtitle">يبدو أن %s تعرض لخطأ غير متوقع. يرجى مراعاة مشاركة سجلات الانهيار عبر فتح مشكلة في GitHub.</string>
     <string name="crash_screen_logs_title">سجلات الانهيار:</string>
     <string name="crash_screen_share">مشاركة سجلات الانهيار</string>
     <string name="crash_screen_restart">إعادة تشغيل التطبيق</string>

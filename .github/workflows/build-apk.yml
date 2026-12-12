@@ -241,7 +241,7 @@ jobs:
           {
             printf '%s\n' "$WHATS_NEW" | tr '|' '\n' | sed -e 's/^ *//' -e '/^$/d' -e 's/^/- /'
             echo
-            echo "Based on Krypton Player by RoxyBasicNeedBot (AGPL-3.0). Source code: https://github.com/${GITHUB_REPOSITORY}"
+            echo "Based on Krypton Player (AGPL-3.0)."
           } > notes.md
           cat notes.md
           gh release create "v${VNAME}" out/* \

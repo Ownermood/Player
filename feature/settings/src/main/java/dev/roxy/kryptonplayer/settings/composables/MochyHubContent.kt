@@ -423,19 +423,6 @@ fun MochyHubContent(
                     }
                 }
 
-                // 4b. Diagnostics, Dump Log & Create Issue
-                item(key = "hub_dump_log_header") {
-                    MochyStaggeredReveal(index = 6) {
-                        HubSectionLabel(title = "Diagnostics & Issue Reporting")
-                    }
-                }
-
-                item(key = "hub_dump_log_card") {
-                    MochyStaggeredReveal(index = 6) {
-                        HubDumpLogCard(onClick = onOpenDumpLog)
-                    }
-                }
-
                 // 5. Lead Developer, Community & Credits Spotlight (deduplicated, no Boost)
                 item(key = "hub_creator_header") {
                     MochyStaggeredReveal(index = 6) {
@@ -449,24 +436,7 @@ fun MochyHubContent(
                             developerName = developerName,
                             onOpenTelegram = onOpenTelegram,
                             onOpenGitHub = onOpenGitHub,
-                            onOpenContributors = { showContributorsSheet = true },
-                        )
-                    }
-                }
-
-                // 6. Live GitHub Contributors Spotlight Section
-                item(key = "hub_our_contributors_header") {
-                    MochyStaggeredReveal(index = 8) {
-                        HubSectionLabel(title = "Our Contributors")
-                    }
-                }
-
-                item(key = "hub_our_contributors_card") {
-                    MochyStaggeredReveal(index = 9) {
-                        HubOurContributorsCard(
-                            contributors = contributors,
-                            isLoading = isLoadingContributors,
-                            onOpenContributorsSheet = { showContributorsSheet = true },
+                            onOpenContributors = onOpenTelegram,
                         )
                     }
                 }
@@ -2211,20 +2181,6 @@ private fun HubLeadDeveloperCard(
                     iconRes = R.drawable.ic_telegram,
                     onClick = onOpenTelegram,
                     modifier = Modifier.weight(1f),
-                )
-                HubDrawablePill(
-                    label = "GitHub",
-                    iconRes = R.drawable.ic_github,
-                    onClick = onOpenGitHub,
-                    modifier = Modifier.weight(1f),
-                )
-                HubDrawablePill(
-                    label = "Credits",
-                    iconRes = R.drawable.mochy_ic_license,
-                    onClick = onOpenContributors,
-                    modifier = Modifier
-                        .weight(1f)
-                        .testTag("hub_credits_button"),
                 )
             }
         }

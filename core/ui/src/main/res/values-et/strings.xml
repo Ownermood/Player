@@ -247,7 +247,6 @@
     <string name="shuffle_on">Lugude segamine on kasutusel</string>
     <string name="shuffle_off">Lugude segamine pole kasutusel</string>
     <string name="crash_screen_title">Vaat kus lops</string>
-    <string name="crash_screen_subtitle">Tundub, et %s kohtus ootamatu veaga. Oleks tore, kui saad kokkujooksmise logi jagada meie veahalduses GitHubis.</string>
     <string name="crash_screen_logs_title">Kokkujooksmise logid:</string>
     <string name="crash_screen_share">Jaga kokkujooksmise logisid</string>
     <string name="crash_screen_restart">Käivita rakendus uuesti</string>

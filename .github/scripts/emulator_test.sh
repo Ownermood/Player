@@ -73,6 +73,35 @@ for u in "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" "https://devstreami
 done
 if [ -n "$HLS" ]; then note "hls url: $HLS"; playtest 04_hls "$HLS" "application/vnd.apple.mpegurl"; else fail "no public HLS test URL reachable from runner"; fi
 
+# 4a. Settings + About: no GitHub / repo text anywhere, small credit line present
+tapword() { # file word -> taps the centre of the first node whose text equals word (case-insensitive)
+  local b; b=$(grep -o "<node[^>]*>" "$OUT/$1.ui.xml" 2>/dev/null | grep -i "text=\"$2\"" | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
+  [ -z "$b" ] && return 1
+  set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); return 0
+}
+read -r SW SH <<< "$(adb shell wm size | grep -o '[0-9]\+x[0-9]\+' | tail -1 | tr 'x' ' ')"
+adb shell am start -W -a android.intent.action.VIEW -d "kryptonplayer://app/settings" -p "$PKG" >/dev/null 2>&1
+sleep 6; shot 06_settings
+note "settings text: $(uitext 06_settings)"
+for i in 1 2 3 4 5 6; do adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 300; sleep 2; shot "06_settings_s$i"; done
+ABOUT_OK=0
+for f in 06_settings 06_settings_s1 06_settings_s2 06_settings_s3 06_settings_s4 06_settings_s5 06_settings_s6; do
+  for w in "About" "About Villan Player" "About app"; do
+    if tapword "$f" "$w"; then ABOUT_OK=1; break 2; fi
+  done
+done
+# the tap used the coordinates of the dump it came from; re-scroll is not needed when that dump is the last screen, so retry from the current screen if needed
+sleep 5; shot 07_about
+if ! grep -qi "credit\|Based on Krypton\|Libraries\|Check for updates" "$OUT/07_about.ui.xml" 2>/dev/null; then
+  shot 07_cur; for w in "About" "About Villan Player"; do tapword 07_cur "$w" && break; done; sleep 5; shot 07_about
+fi
+for i in 1 2 3 4 5 6 7 8; do adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 300; sleep 2; shot "07_about_s$i"; done
+note "about text (end): $(uitext 07_about_s8)"
+if grep -qi "Based on Krypton Player (AGPL-3.0)" "$OUT"/07_about*.ui.xml 2>/dev/null; then pass "About shows the small credit line"; else fail "credit line not found on About (about opened: $ABOUT_OK)"; fi
+HITS=$(grep -il "github\|ownermood" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
+if [ -n "$HITS" ]; then fail "GitHub/repo text visible on: $HITS"; else pass "no GitHub or repo text on any captured screen (settings + About included)"; fi
+adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+
 # 4b. Branding checks: launcher drawer icon + no old name on screen
 adb shell input keyevent KEYCODE_HOME; sleep 3
 adb shell input swipe 540 1900 540 500 300; sleep 4

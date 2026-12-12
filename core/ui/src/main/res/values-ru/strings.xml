@@ -247,7 +247,6 @@
     <string name="shuffle_on">Перемешивание включено</string>
     <string name="shuffle_off">Перемешивание выключено</string>
     <string name="crash_screen_title">Ой</string>
-    <string name="crash_screen_subtitle">Похоже, в %s произошла непредвиденная ошибка. Пожалуйста, поделитесь логами сбоя в GitHub issue.</string>
     <string name="crash_screen_logs_title">Логи сбоя:</string>
     <string name="crash_screen_share">Поделиться логами сбоя</string>
     <string name="crash_screen_logcat">Logcat:</string>

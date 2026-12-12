@@ -234,6 +234,7 @@ class AppUpdateManager @Inject constructor(
         private const val GITHUB_REPO = "Ownermood/Player"
         private const val RELEASES_LATEST_URL = "https://api.github.com/repos/$GITHUB_REPO/releases/latest"
         private const val RELEASES_ALL_URL = "https://api.github.com/repos/$GITHUB_REPO/releases?per_page=30"
+        private const val SHOW_COMMITS = false
         private const val COMMITS_URL = "https://api.github.com/repos/$GITHUB_REPO/commits?per_page=30"
         private const val USER_AGENT = "VillanPlayer-SelfUpdate"
 
@@ -686,13 +687,13 @@ class AppUpdateManager @Inject constructor(
         return AppUpdateInfo(
             versionName = remoteVersionName,
             versionCode = remoteVersionCode,
-            changelog = release.body ?: "",
+            changelog = cleanReleaseNotes(release.body),
             downloadUrl = bestAsset?.browserDownloadUrl ?: "",
             fileName = bestAsset?.name ?: defaultApkName,
             fileSize = bestAsset?.size ?: 0L,
             isUpdateAvailable = isNewer,
             releaseDate = release.publishedAt ?: "",
-            releaseUrl = release.htmlUrl ?: "https://github.com/$GITHUB_REPO/releases",
+            releaseUrl = "", // no release page link is shown in the app
             source = "GitHub ($GITHUB_REPO)",
             tagName = release.tagName,
             sha256Expected = expectedSha,
@@ -1434,13 +1435,13 @@ class AppUpdateManager @Inject constructor(
                         AppUpdateInfo(
                             versionName = ver,
                             versionCode = relCode,
-                            changelog = rel.body ?: "",
+                            changelog = cleanReleaseNotes(rel.body),
                             downloadUrl = best?.browserDownloadUrl ?: "",
                             fileName = best?.name ?: defaultApkName,
                             fileSize = best?.size ?: 0L,
                             isUpdateAvailable = isNewer,
                             releaseDate = rel.publishedAt ?: "",
-                            releaseUrl = rel.htmlUrl ?: "https://github.com/$GITHUB_REPO/releases",
+                            releaseUrl = "", // no release page link is shown in the app
                             source = "GitHub ($GITHUB_REPO)",
                             tagName = rel.tagName,
                             sha256Expected = best?.digest?.removePrefix("sha256:")?.trim(),
@@ -1457,7 +1458,26 @@ class AppUpdateManager @Inject constructor(
         return@withContext list
     }
 
+    /**
+     * Release notes shown in the app: drops lines with links or repository details
+     * (older releases carried a source link and build numbers).
+     */
+    private fun cleanReleaseNotes(body: String?): String {
+        if (body.isNullOrBlank()) return ""
+        return body.lines()
+            .filterNot { line ->
+                val l = line.lowercase()
+                "github" in l || "ownermood" in l || "http://" in l || "https://" in l ||
+                    "versioncode" in l || "repository" in l
+            }
+            .joinToString("\n")
+            .replace(Regex("\n{3,}"), "\n\n")
+            .trim()
+    }
+
     suspend fun getRecentCommits(forceRefresh: Boolean = false): List<GitHubCommitInfo> = withContext(Dispatchers.IO) {
+        // The commit list is not shown in Villan Player, so nothing is fetched.
+        if (!SHOW_COMMITS) return@withContext emptyList()
         if (!forceRefresh && _gitHubCommits.value.isNotEmpty()) {
             return@withContext _gitHubCommits.value
         }

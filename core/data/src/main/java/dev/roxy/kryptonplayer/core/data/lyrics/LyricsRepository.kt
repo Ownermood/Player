@@ -266,7 +266,7 @@ class LyricsRepository @Inject constructor(
                     val getUrl = "$LRCLIB_URL/get?track_name=${URLEncoder.encode(trackName, "UTF-8")}&artist_name=${URLEncoder.encode(artistName, "UTF-8")}"
                     val req = Request.Builder()
                         .url(getUrl)
-                        .header("User-Agent", "VillanPlayer/1.0 (https://github.com/Ownermood/Player)")
+                        .header("User-Agent", "VillanPlayer/1.0")
                         .build()
                     val resp = client.newCall(req).execute()
                     if (resp.isSuccessful) {
@@ -301,7 +301,7 @@ class LyricsRepository @Inject constructor(
 
             val request = Request.Builder()
                 .url(searchUrl)
-                .header("User-Agent", "VillanPlayer/1.0 (https://github.com/Ownermood/Player)")
+                .header("User-Agent", "VillanPlayer/1.0")
                 .build()
 
             val response = client.newCall(request).execute()

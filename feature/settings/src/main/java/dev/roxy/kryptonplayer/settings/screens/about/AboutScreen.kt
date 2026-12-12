@@ -134,7 +134,7 @@ import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Locale
 
-private const val GITHUB_REPO_URL = "https://github.com/Ownermood/Player"
+private const val GITHUB_REPO_URL = "https://t.me/VillanCommunity"
 private const val TELEGRAM_URL = "https://t.me/VillanCommunity"
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -547,33 +547,6 @@ fun AboutScreen(
                         }
                     }
 
-                    // 3. Contributors & Acknowledgements
-                    item(key = "about_contributors") {
-                        AboutCardGroup(
-                            title = "Contributors & Credits",
-                            items = listOf(
-                                AboutRowItem(
-                                    title = "Community Contributors",
-                                    subtitle = "Open-source PRs, localizations & bug fixes on GitHub",
-                                    lottieRes = R.raw.github,
-                                    badge = if (contributors.isNotEmpty()) "${contributors.size}" else null,
-                                    testTag = "about_contributors_github",
-                                    onClick = {
-                                        viewModel.loadContributors(forceRefresh = false)
-                                        showContributorsSheet = true
-                                    },
-                                ),
-                                AboutRowItem(
-                                    title = "Open-Source Ecosystem",
-                                    subtitle = "Based on Krypton Player by RoxyBasicNeedBot, AGPL v3",
-                                    iconRes = R.drawable.ic_launcher_monochrome,
-                                    testTag = "about_ecosystem_credits",
-                                    onClick = onLibrariesClick,
-                                ),
-                            ),
-                        )
-                    }
-
                     // 4. Updates & Changelog
                     item(key = "about_updates") {
                         AboutCardGroup(
@@ -581,7 +554,7 @@ fun AboutScreen(
                             items = listOf(
                                 AboutRowItem(
                                     title = "Changelog",
-                                    subtitle = "Release history & recent GitHub commits",
+                                    subtitle = "Release history",
                                     iconRes = R.drawable.mochy_ic_replay,
                                     badge = "v$currentVersionName",
                                     testTag = "about_changelog",
@@ -649,13 +622,6 @@ fun AboutScreen(
                                     testTag = "about_telegram",
                                     onClick = { uriHandler.openUriOrToast(TELEGRAM_URL, context) },
                                 ),
-                                AboutRowItem(
-                                    title = "Villan Player Source Code",
-                                    subtitle = "Open source under AGPL v3 at github.com/Ownermood/Player",
-                                    lottieRes = R.raw.heart,
-                                    testTag = "about_support_github",
-                                    onClick = { uriHandler.openUriOrToast(GITHUB_REPO_URL, context) },
-                                ),
                             ),
                         )
                     }
@@ -673,6 +639,17 @@ fun AboutScreen(
                                     onClick = onLibrariesClick,
                                 ),
                             ),
+                        )
+                    }
+
+                    item(key = "about_credit") {
+                        Text(
+                            text = "Based on Krypton Player (AGPL-3.0)",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontSize = 10.sp,
+                            color = MochiSettingsColors.TextMuted,
+                            textAlign = TextAlign.Center,
+                            modifier = Modifier.fillMaxWidth(),
                         )
                     }
 
@@ -842,7 +819,6 @@ private fun AboutIdentityCard(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                MochyAboutChip(label = "GitHub", iconRes = R.drawable.ic_github, onClick = onOpenGitHub)
                 MochyAboutChip(label = "Telegram", iconRes = R.drawable.ic_telegram, onClick = onOpenTelegram)
                 MochyAboutChip(label = "What's New", iconRes = R.drawable.mochy_ic_replay, onClick = onOpenChangelog)
             }
@@ -936,12 +912,6 @@ private fun LeadDeveloperCard(
                     label = "Telegram",
                     iconRes = R.drawable.ic_telegram,
                     onClick = onOpenTelegram,
-                    modifier = Modifier.weight(1f),
-                )
-                MochyAboutChip(
-                    label = "GitHub",
-                    iconRes = R.drawable.ic_github,
-                    onClick = onOpenGitHub,
                     modifier = Modifier.weight(1f),
                 )
             }
@@ -1340,83 +1310,6 @@ private fun ChangelogSheetContent(
                     contentDescription = "Close",
                     tint = MochiSettingsColors.TextSecondary,
                 )
-            }
-        }
-
-        // Segmented Tab Selector (Releases / Recent Commits)
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(16.dp))
-                .background(MochiSettingsColors.Card)
-                .border(0.75.dp, MochiSettingsColors.Border, RoundedCornerShape(16.dp))
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (selectedTab == 0) MochiSettingsColors.AccentWhite else Color.Transparent)
-                    .clickable { selectedTab = 0 }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Releases",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selectedTab == 0) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selectedTab == 0) MochiSettingsColors.Canvas else MochiSettingsColors.TextSecondary,
-                    )
-                    if (releases.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (selectedTab == 0) MochiSettingsColors.Canvas.copy(alpha = 0.14f) else MochiSettingsColors.Row,
-                        ) {
-                            Text(
-                                text = "${releases.size}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (selectedTab == 0) MochiSettingsColors.Canvas else MochiSettingsColors.TextSecondary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                }
-            }
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(if (selectedTab == 1) MochiSettingsColors.AccentWhite else Color.Transparent)
-                    .clickable { selectedTab = 1 }
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "Recent Commits",
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = if (selectedTab == 1) FontWeight.Bold else FontWeight.Medium,
-                        color = if (selectedTab == 1) MochiSettingsColors.Canvas else MochiSettingsColors.TextSecondary,
-                    )
-                    if (commits.isNotEmpty()) {
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Surface(
-                            shape = RoundedCornerShape(50),
-                            color = if (selectedTab == 1) MochiSettingsColors.Canvas.copy(alpha = 0.14f) else MochiSettingsColors.Row,
-                        ) {
-                            Text(
-                                text = "${commits.size}",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = if (selectedTab == 1) MochiSettingsColors.Canvas else MochiSettingsColors.TextSecondary,
-                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                            )
-                        }
-                    }
-                }
             }
         }
 
@@ -2037,7 +1930,7 @@ private fun AboutSegmentedCardPreview() {
     KryptonPlayerTheme {
         AboutSegmentedCard(
             title = "Source Code",
-            subtitle = "GitHub Repository",
+            subtitle = "Villan Player",
             onClick = {},
         )
     }

@@ -234,7 +234,6 @@
     <string name="shuffle_on">Náhodné přehrávání zapnuto</string>
     <string name="shuffle_off">Náhodné přehrávání vypnuto</string>
     <string name="crash_screen_title">Jejda</string>
-    <string name="crash_screen_subtitle">Vypadá, že %s způsobilo nečekanou chybu. Zaváhejte sdílením chybových protokolů ve GitHub issue.</string>
     <string name="crash_screen_logs_title">Chybové protokoly:</string>
     <string name="crash_screen_share">Sdílet chybové protokoly</string>
     <string name="crash_screen_restart">Restartovat aplikaci</string>

@@ -1014,7 +1014,7 @@ private fun CrashDiagnosticsCard(
                 "Network Connection Error: Could not connect to the remote host. Please check if your internet is working and if the Telegram backend server is online and running."
             }
             else -> {
-                "An unexpected exception occurred in the application. Please copy the logs below and report this issue on GitHub to help us fix it."
+                "An unexpected exception occurred in the application. Please copy the logs below and share them in the Villan Community on Telegram to help us fix it."
             }
         }
 

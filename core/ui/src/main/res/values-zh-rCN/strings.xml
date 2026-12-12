@@ -241,7 +241,6 @@
     <string name="deselect_all">全不选</string>
     <string name="reset_default_playback_speed">重置默认播放速度</string>
     <string name="crash_screen_title">糟糕</string>
-    <string name="crash_screen_subtitle">%s 似乎意外出错了。建议创建 GitHub issue 分享崩溃日志。</string>
     <string name="crash_screen_logs_title">崩溃日志：</string>
     <string name="crash_screen_share">分享崩溃日志</string>
     <string name="crash_screen_restart">重启应用</string>

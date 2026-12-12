@@ -255,7 +255,6 @@
     <string name="shuffle_on">Aleatorio encendido</string>
     <string name="shuffle_off">Aleatorio apagado</string>
     <string name="crash_screen_title">Oops</string>
-    <string name="crash_screen_subtitle">Parece que %s experimentó un error inesperado. Considere compartir los registros de fallos en las incidencias de GitHub.</string>
     <string name="crash_screen_logs_title">Registro de errores:</string>
     <string name="crash_screen_share">Compartir registro de errores</string>
     <string name="crash_screen_restart">Reiniciar la aplicación</string>

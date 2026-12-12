@@ -247,7 +247,6 @@
     <string name="shuffle_on">Włączono losowe odtwarzanie</string>
     <string name="shuffle_off">Wyłączono losowe odtwarzanie</string>
     <string name="crash_screen_title">Ups</string>
-    <string name="crash_screen_subtitle">Wygląda na to, że %s napotkał nieoczekiwany błąd. Rozważ udostępnienie dzienników awarii w zgłoszeniu na GitHubie.</string>
     <string name="crash_screen_logs_title">Dzienniki awarii:</string>
     <string name="crash_screen_share">Udostępnij dzienniki awarii</string>
     <string name="crash_screen_restart">Zrestartuj aplikację</string>

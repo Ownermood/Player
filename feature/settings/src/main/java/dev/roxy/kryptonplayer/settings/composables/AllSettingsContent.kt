@@ -372,8 +372,8 @@ fun AllSettingsContent(
                     ),
                     AllSettingsRowItem(
                         title = aboutName,
-                        subtitle = "Lead developer, contributors, support & licenses",
-                        keywords = "roxy github telegram credits libraries open source licenses",
+                        subtitle = "Version, support & licenses",
+                        keywords = "telegram credits libraries open source licenses",
                         iconRes = R.drawable.mochy_ic_license,
                         animation = SettingsIconAnimation.FLIP,
                         testTag = "setting_about",
