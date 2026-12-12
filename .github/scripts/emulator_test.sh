@@ -1,0 +1,85 @@
+#!/usr/bin/env bash
+# Smoke test of the built APK on an Android emulator.
+# Usage: emulator_test.sh <apk> <local-mp4> <out-dir>
+set -u
+APK="$1"; CLIP="$2"; OUT="$3"
+PKG="dev.roxy.vip.archplayer"
+mkdir -p "$OUT"
+R="$OUT/results.txt"; : > "$R"
+FAIL=0
+pass() { echo "PASS: $*" | tee -a "$R"; }
+fail() { echo "FAIL: $*" | tee -a "$R"; FAIL=1; }
+note() { echo "INFO: $*" | tee -a "$R"; }
+
+shot() { adb exec-out screencap -p > "$OUT/$1.png"; adb shell uiautomator dump /sdcard/ui.xml >/dev/null 2>&1 && adb pull /sdcard/ui.xml "$OUT/$1.ui.xml" >/dev/null 2>&1; }
+alive() { [ -n "$(adb shell pidof "$PKG" | tr -d '\r')" ]; }
+crashes() { adb logcat -d -b crash | grep -c "$PKG" || true; }
+anrs() { adb logcat -d | grep -E "ANR in $PKG" -c || true; }
+top() { adb shell dumpsys activity activities | grep -E "mResumedActivity|topResumedActivity" | head -1 | tr -d '\r'; }
+uitext() { grep -o 'text="[^"]\+"' "$OUT/$1.ui.xml" 2>/dev/null | sed 's/text=//' | head -25 | tr '\n' ' '; }
+
+adb wait-for-device
+note "device: $(adb shell getprop ro.product.model | tr -d '\r'), Android $(adb shell getprop ro.build.version.release | tr -d '\r') (API $(adb shell getprop ro.build.version.sdk | tr -d '\r'))"
+note "cpu abilist: $(adb shell getprop ro.product.cpu.abilist | tr -d '\r')"
+note "apk: $(basename "$APK") ($(du -h "$APK" | cut -f1))"
+adb logcat -c; adb logcat -b crash -c
+
+# 1. Install
+if adb install -r -g "$APK" > "$OUT/install.txt" 2>&1; then pass "install"; else fail "install: $(tail -1 "$OUT/install.txt")"; echo "FAIL=1" >> "$R"; exit 1; fi
+
+# 2. Launch from launcher
+ACT=$(adb shell cmd package resolve-activity --brief "$PKG" | tail -1 | tr -d '\r')
+note "launcher activity: $ACT"
+adb shell am start -W -n "$ACT" > "$OUT/launch.txt" 2>&1
+sleep 25
+shot 01_launch_25s
+if alive; then pass "app still running 25s after launch"; else fail "app not running 25s after launch"; fi
+note "screen after launch: $(top)"
+note "text on screen: $(uitext 01_launch_25s)"
+sleep 15; shot 02_launch_40s
+note "text at 40s: $(uitext 02_launch_40s)"
+
+# 3. Local video via MediaStore content URI
+adb shell mkdir -p /sdcard/Movies
+adb push "$CLIP" /sdcard/Movies/test_clip.mp4 >/dev/null
+adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/test_clip.mp4 >/dev/null
+sleep 5
+ID=$(adb shell content query --uri content://media/external/video/media --projection _id:_display_name | grep test_clip | sed -n 's/.*_id=\([0-9]*\).*/\1/p' | head -1)
+if [ -n "$ID" ]; then URI="content://media/external/video/media/$ID"; else URI="file:///sdcard/Movies/test_clip.mp4"; note "MediaStore id not found, using file URI"; fi
+note "local video uri: $URI"
+playtest() { # name uri mime
+  local name="$1" uri="$2" mime="$3"
+  adb shell am start -W -a android.intent.action.VIEW -d "$uri" -t "$mime" -p "$PKG" > "$OUT/${name}_start.txt" 2>&1
+  sleep 12; shot "${name}_a"
+  adb shell dumpsys media_session > "$OUT/${name}_media_session_a.txt"
+  sleep 8; shot "${name}_b"
+  adb shell dumpsys media_session > "$OUT/${name}_media_session_b.txt"
+  note "$name screen: $(top)"
+  note "$name text: $(uitext ${name}_b)"
+  if alive; then pass "$name: app alive during playback test"; else fail "$name: app died"; fi
+  if grep -q "PlayerActivity" <<< "$(top)"; then pass "$name: PlayerActivity opened"; else fail "$name: PlayerActivity not in front"; fi
+  local a b; a=$(md5sum < "$OUT/${name}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/${name}_b.png" | cut -c1-12)
+  if [ "$a" != "$b" ]; then pass "$name: screen changed between 12s and 20s (frames moving)"; else fail "$name: screen identical at 12s and 20s (video may be stuck)"; fi
+  local st; st=$(grep -oE "state=PlaybackState \{state=[A-Z_]+|state=[0-9]+" "$OUT/${name}_media_session_b.txt" | head -3 | tr '\n' ' ')
+  note "$name media session state: ${st:-none reported}"
+  adb shell input keyevent KEYCODE_BACK; sleep 3
+}
+playtest 03_local "$URI" "video/mp4"
+
+# 4. Public HLS stream
+HLS=""
+for u in "https://test-streams.mux.dev/x36xhzz/x36xhzz.m3u8" "https://devstreaming-cdn.apple.com/videos/streaming/examples/img_bipbop_adv_example_fmp4/master.m3u8"; do
+  if curl -sf --max-time 15 -o /dev/null "$u"; then HLS="$u"; break; fi
+done
+if [ -n "$HLS" ]; then note "hls url: $HLS"; playtest 04_hls "$HLS" "application/vnd.apple.mpegurl"; else fail "no public HLS test URL reachable from runner"; fi
+
+# 5. Crash / ANR summary
+adb logcat -d > "$OUT/logcat_full.txt"
+adb logcat -d -b crash > "$OUT/logcat_crash.txt"
+grep -E "FATAL EXCEPTION|AndroidRuntime|$PKG" "$OUT/logcat_full.txt" | grep -E "FATAL|Exception|E AndroidRuntime" | head -60 > "$OUT/logcat_errors.txt" || true
+C=$(crashes); A=$(anrs)
+if [ "$C" = "0" ]; then pass "no crash (fatal exception) for $PKG in crash log"; else fail "$C crash log lines for $PKG (see logcat_crash.txt)"; fi
+if [ "$A" = "0" ]; then pass "no ANR"; else fail "$A ANR for $PKG"; fi
+echo "FAIL=$FAIL" >> "$R"
+cat "$R"
+exit 0
