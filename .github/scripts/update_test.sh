@@ -44,6 +44,7 @@ adb shell appops set "$PKG" REQUEST_INSTALL_PACKAGES allow
 adb shell pm grant "$PKG" android.permission.POST_NOTIFICATIONS 2>/dev/null
 ACT=$(adb shell cmd package resolve-activity --brief "$PKG" | tail -1 | tr -d '\r')
 adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 12
+WM=$(adb shell wm size | grep -oE "[0-9]+x[0-9]+" | tail -1); CX=$(( ${WM%x*} / 2 )); CY=$(( ${WM#*x} * 3 / 5 )); note "screen $WM, centre tap $CX,$CY"
 
 UPDATED=0; SAW_PROMPT=0
 for i in $(seq 1 45); do
@@ -56,7 +57,7 @@ for i in $(seq 1 45); do
   echo "step $N top=$TOP ver=$CUR texts: $(texts)" | tee -a "$OUT/steps.txt"
   if [ -n "$P" ]; then set -- $P; echo "  tap '${*:3}' at $1,$2" | tee -a "$OUT/steps.txt"; adb shell input tap "$1" "$2"
   elif echo "$TOP" | grep -q "$PKG"; then
-    if grep -q 'Tap anywhere' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input tap 540 1500; echo "  tap anywhere" >> "$OUT/steps.txt"
+    if grep -q 'Tap anywhere' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input tap "$CX" "$CY"; echo "  tap anywhere $CX,$CY" >> "$OUT/steps.txt"
     elif grep -q 'Enter your name' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input text Villan; adb shell input keyevent 66; echo "  typed name" >> "$OUT/steps.txt"
     else sleep 3; fi
   else
