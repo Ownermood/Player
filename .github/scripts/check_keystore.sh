@@ -8,7 +8,7 @@ printf '%s' "$KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$KS" 2>/dev/null
   || { echo "::error::KEYSTORE_BASE64 is not valid base64 (copy the whole ks.txt text again)"; exit 1; }
 BYTES=$(stat -c %s "$KS"); MAGIC=$(head -c 4 "$KS" | od -An -tx1 | tr -d ' \n')
 case "$MAGIC" in feedfeed) FMT=JKS;; cececece) FMT=JCEKS;; 3082*) FMT=PKCS12;; *) FMT="unknown ($MAGIC)";; esac
-echo "Keystore decoded: $BYTES bytes, format $FMT"
+echo "Keystore decoded: $BYTES bytes, format $FMT, file sha256 $(sha256sum "$KS" | cut -c1-16)… (compare with: sha256sum villan.keystore)"
 [ "$BYTES" -lt 500 ] && echo "::warning::Keystore is very small; the KEYSTORE_BASE64 text may be cut off"
 
 trim() { local v="$1"; v="${v#"${v%%[![:space:]]*}"}"; v="${v%"${v##*[![:space:]]}"}"; printf '%s' "$v"; }
