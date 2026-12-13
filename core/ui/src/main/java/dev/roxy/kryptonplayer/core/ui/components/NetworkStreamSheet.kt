@@ -125,11 +125,41 @@ fun MochyNetworkStreamSheet(
     val showClipboardSuggestion = clipboardUrl != null && !clipboardUrl.equals(url.trim(), ignoreCase = true)
 
     var showNetworkBrowser by remember { mutableStateOf(false) }
+    var drmExpanded by rememberSaveable { mutableStateOf(false) }
+    var drmType by rememberSaveable { mutableStateOf(DRM_NONE) }
+    var drmLicense by rememberSaveable { mutableStateOf("") }
+    var drmHeaders by rememberSaveable { mutableStateOf("") }
 
     fun launchStream(raw: String) {
         val cleaned = stripSmbPassword(context, normalizeStreamInput(raw))
         if (!detectNetworkStreamInfo(cleaned).isPlayable) {
             Toast.makeText(context, "Enter a valid stream URL", Toast.LENGTH_SHORT).show()
+            return
+        }
+        if (drmType != DRM_NONE) {
+            // Licensed DRM stream: hand the user's license address / keys to the separate DRM player.
+            val base = dev.roxy.kryptonplayer.core.data.lan.DrmSpec.fromLicenseValue(drmType, drmLicense)
+            val spec = base.copy(
+                licenseHeaders = base.licenseHeaders + dev.roxy.kryptonplayer.core.data.lan.DrmSpec.parseHeaderString(drmHeaders),
+            )
+            if (!spec.isUsable) {
+                Toast.makeText(
+                    context,
+                    if (drmType == DRM_WIDEVINE) "Enter the license server address" else "Enter kid:key pairs or a license address",
+                    Toast.LENGTH_SHORT,
+                ).show()
+                return
+            }
+            if (!cleaned.startsWith("https://", ignoreCase = true)) {
+                Toast.makeText(context, "DRM streams need an https:// address", Toast.LENGTH_SHORT).show()
+                return
+            }
+            recentUrls = NetworkStreamHistoryStore.record(context, cleaned)
+            onDismiss()
+            context.startActivity(
+                dev.roxy.kryptonplayer.core.data.lan.DrmLaunch.intent(context, cleaned, spec, extractStreamLabel(cleaned))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
             return
         }
         recentUrls = NetworkStreamHistoryStore.record(context, cleaned)
@@ -357,6 +387,17 @@ fun MochyNetworkStreamSheet(
                 unfocusedTextColor = Color.White,
                 cursorColor = Color.White,
             ),
+        )
+
+        DrmOptionsSection(
+            expanded = drmExpanded,
+            onToggle = { drmExpanded = !drmExpanded },
+            type = drmType,
+            onType = { drmType = it },
+            license = drmLicense,
+            onLicense = { drmLicense = it },
+            headers = drmHeaders,
+            onHeaders = { drmHeaders = it },
         )
 
         // Primary Mochy Play Button + Copy / Share Utility Pills
@@ -763,4 +804,111 @@ private fun stripSmbPassword(context: Context, url: String): String {
         dev.roxy.kryptonplayer.core.data.lan.SmbCredentialsStore.save(context, loc.host, u, loc.password.orEmpty())
     }
     return loc.copy(user = null, password = null).publicUrl()
+}
+
+private const val DRM_NONE = "none"
+private const val DRM_WIDEVINE = "widevine"
+private const val DRM_CLEARKEY = "clearkey"
+
+/** Optional licensed-DRM fields: Widevine license server, or ClearKey kid:key pairs / license server. */
+@Composable
+private fun DrmOptionsSection(
+    expanded: Boolean,
+    onToggle: () -> Unit,
+    type: String,
+    onType: (String) -> Unit,
+    license: String,
+    onLicense: (String) -> Unit,
+    headers: String,
+    onHeaders: (String) -> Unit,
+) {
+    val fieldColors = OutlinedTextFieldDefaults.colors(
+        focusedContainerColor = MochiTokens.CardSurface,
+        unfocusedContainerColor = MochiTokens.CardSurface,
+        focusedBorderColor = Color.White.copy(alpha = 0.72f),
+        unfocusedBorderColor = MochiTokens.HairlineBorder,
+        focusedTextColor = Color.White,
+        unfocusedTextColor = Color.White,
+        cursorColor = Color.White,
+    )
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(onClick = onToggle)
+                .padding(horizontal = 4.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = "DRM (optional)",
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold,
+                color = Color.White,
+                modifier = Modifier.weight(1f),
+            )
+            Text(
+                text = when (type) {
+                    DRM_WIDEVINE -> "Widevine"
+                    DRM_CLEARKEY -> "ClearKey"
+                    else -> "None"
+                } + if (expanded) "  ▲" else "  ▼",
+                fontSize = 12.sp,
+                color = STREAM_ACCENT,
+            )
+        }
+        AnimatedVisibility(visible = expanded) {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(DRM_NONE to "None", DRM_WIDEVINE to "Widevine", DRM_CLEARKEY to "ClearKey").forEach { (value, label) ->
+                        val selected = type == value
+                        Text(
+                            text = label,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = if (selected) Color.Black else Color.White,
+                            modifier = Modifier
+                                .clip(CircleShape)
+                                .background(if (selected) Color.White else MochiTokens.CardSurface)
+                                .border(0.6.dp, MochiTokens.HairlineBorder, CircleShape)
+                                .clickable { onType(value) }
+                                .padding(horizontal = 14.dp, vertical = 7.dp),
+                        )
+                    }
+                }
+                if (type != DRM_NONE) {
+                    OutlinedTextField(
+                        value = license,
+                        onValueChange = onLicense,
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 3,
+                        placeholder = {
+                            Text(
+                                text = if (type == DRM_WIDEVINE) "License server https://..." else "kid:key (hex) or license server https://...",
+                                color = MochiTokens.SubtleText,
+                                fontSize = 12.sp,
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                    )
+                    OutlinedTextField(
+                        value = headers,
+                        onValueChange = onHeaders,
+                        modifier = Modifier.fillMaxWidth(),
+                        maxLines = 4,
+                        placeholder = {
+                            Text(
+                                text = "License headers (optional), one per line: Name: value",
+                                color = MochiTokens.SubtleText,
+                                fontSize = 12.sp,
+                            )
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        colors = fieldColors,
+                    )
+                }
+            }
+        }
+    }
 }

@@ -245,6 +245,17 @@ class PlayerActivity : ComponentActivity() {
             ) {
                 when (val pick = pickFromPlaylist(uri)) {
                     PlaylistPick.Cancelled -> { finish(); return@launch }
+                    is PlaylistPick.PlayDrm -> {
+                        val ch = pick.channel
+                        android.util.Log.i("VillanPlaylist", "opening DRM channel in the DRM player")
+                        startActivity(
+                            dev.roxy.kryptonplayer.core.data.lan.DrmLaunch.intent(
+                                this@PlayerActivity, ch.url, ch.drm!!, ch.name, ch.streamHeaders, ch.manifestType,
+                            ),
+                        )
+                        finish()
+                        return@launch
+                    }
                     is PlaylistPick.Play -> {
                         android.util.Log.i("VillanPlaylist", "playing picked entry")
                         intent.setDataAndType(pick.uri, null)
@@ -260,7 +271,12 @@ class PlayerActivity : ComponentActivity() {
     private sealed class PlaylistPick {
         object Cancelled : PlaylistPick()
         data class Play(val uri: Uri) : PlaylistPick()
+        /** A channel whose list gives license info: it opens in the separate DRM player. */
+        data class PlayDrm(val channel: dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.Channel) : PlaylistPick()
     }
+
+    private fun pickFor(channel: dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.Channel): PlaylistPick =
+        if (channel.drm != null) PlaylistPick.PlayDrm(channel) else PlaylistPick.Play(Uri.parse(channel.url))
 
     /**
      * A channel-list playlist (.m3u / .m3u8 / .pls) shows a list to pick from.
@@ -274,13 +290,13 @@ class PlayerActivity : ComponentActivity() {
         }
         val channels = (parsed as? dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.Result.Channels)?.items
             ?: return PlaylistPick.Play(uri)
-        if (channels.size == 1) return PlaylistPick.Play(Uri.parse(channels.first().url))
+        if (channels.size == 1) return pickFor(channels.first())
         return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
             val labels = channels.map { ch -> ch.group?.let { "${ch.name}  ·  $it" } ?: ch.name }.toTypedArray()
             val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
                 .setTitle("Channels (${channels.size})")
                 .setItems(labels) { _, which ->
-                    if (cont.isActive) cont.resumeWith(Result.success(PlaylistPick.Play(Uri.parse(channels[which].url))))
+                    if (cont.isActive) cont.resumeWith(Result.success(pickFor(channels[which])))
                 }
                 .setOnCancelListener {
                     if (cont.isActive) cont.resumeWith(Result.success(PlaylistPick.Cancelled))

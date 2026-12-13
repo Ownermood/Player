@@ -1,4 +1,5 @@
 [versions]
+media3 = "1.8.0"
 android-compileSdk = "37"
 android-targetSdk = "37"
 android-minSdk = "24"
@@ -53,6 +54,10 @@ googleid = "1.1.1"
 androidxWearCompose = "1.4.1"
 playServicesWearable = "19.0.0"
 [libraries]
+media3-exoplayer = { module = "androidx.media3:media3-exoplayer", version.ref = "media3" }
+media3-exoplayer-dash = { module = "androidx.media3:media3-exoplayer-dash", version.ref = "media3" }
+media3-exoplayer-hls = { module = "androidx.media3:media3-exoplayer-hls", version.ref = "media3" }
+media3-ui = { module = "androidx.media3:media3-ui", version.ref = "media3" }
 materialkolor = { group = "com.materialkolor", name = "material-kolor", version.ref = "materialkolor" }
 aboutlibraries-core = { group = "com.mikepenz", name = "aboutlibraries-core", version.ref = "aboutlibraries" }
 accompanist-permissions = { group = "com.google.accompanist", name = "accompanist-permissions", version.ref = "accompanist" }

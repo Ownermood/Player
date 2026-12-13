@@ -110,6 +110,42 @@ if [ "${HTTP_READY:-0}" = "1" ]; then
 else
   info "playlist over http skipped (no web server on build machine)"
 fi
+# Licensed DRM streams (public test assets): ClearKey with the Shaka demo's published key, Widevine with Google's test license server
+mkdrm() {
+  printf '%s\n' '#EXTM3U' \
+    '#KODIPROP:inputstream.adaptive.license_type=clearkey' \
+    '#KODIPROP:inputstream.adaptive.license_key=feedf00deedeadbeeff0baadf00dd00d:00112233445566778899aabbccddeeff' \
+    '#EXTINF:-1,DRM ClearKey' \
+    'https://storage.googleapis.com/shaka-demo-assets/angel-one-clearkey/dash.mpd' \
+    '#KODIPROP:inputstream.adaptive.license_type=com.widevine.alpha' \
+    '#KODIPROP:inputstream.adaptive.license_key=https://proxy.uat.widevine.com/proxy?video_id=2015_tears&provider=widevine_test' \
+    '#EXTINF:-1,DRM Widevine' \
+    'https://storage.googleapis.com/wvmedia/cenc/h264/tears/tears.mpd' > "$1/drm.m3u"
+}
+drmtest() { # name label
+  local name="$1" label="$2"
+  adb logcat -c
+  adb shell am start -W -a android.intent.action.VIEW -d "http://10.0.2.2:8000/drm.m3u" -p "$PKG" > "$OUT/${name}_start.txt" 2>&1
+  sleep 7; shot "$name"
+  local xy
+  xy=$(grep -o "text=\"[^\"]*$label[^\"]*\"[^>]*bounds=\"\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]\"" "$OUT/$name.ui.xml" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  if [ -z "$xy" ]; then
+    bad "$name: '$label' not in the channel list ($(grep -o 'text="[^"]\+"' "$OUT/$name.ui.xml" 2>/dev/null | head -6 | tr '\n' ' '))"
+  else
+    set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 18; shot "${name}_a"; sleep 5; shot "${name}_b"
+    local a b; a=$(md5sum < "$OUT/${name}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/${name}_b.png" | cut -c1-12)
+    local lg; lg=$(adb logcat -d | grep -E "VillanDrm|VillanPlaylist|AndroidRuntime|FATAL")
+    echo "$lg" | tail -15 | sed "s/^/   [$name] /" | tee -a "$R"
+    if echo "$lg" | grep -q "isPlaying=true" && [ "$a" != "$b" ] && alive; then ok "$name plays (DRM player, picture moving)"
+    else bad "$name did not play ($(grep -o 'text="[^"]\+"' "$OUT/${name}_b.ui.xml" 2>/dev/null | head -4 | tr '\n' ' '))"; fi
+  fi
+  adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell am force-stop "$PKG"; sleep 1
+}
+if [ "${HTTP_READY:-0}" = "1" ]; then
+  mkdrm "$S"
+  drmtest drm_clearkey "DRM ClearKey"
+  drmtest drm_widevine "DRM Widevine"
+fi
 # HLS must still play as a stream (not shown as a list)
 if [ "${HTTP_READY:-0}" = "1" ] && [ -f "$S/hls/index.m3u8" ]; then
   quickplay hls_local "http://10.0.2.2:8000/hls/index.m3u8" ""
