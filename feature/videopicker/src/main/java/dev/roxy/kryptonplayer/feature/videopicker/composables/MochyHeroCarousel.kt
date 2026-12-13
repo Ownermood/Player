@@ -221,8 +221,17 @@ fun MochyHeroCarousel(
         scope.launch {
             gacha.phase = MochyGachaPhase.Rolling
             try {
+                // Pick from a shuffle bag over all videos: no repeat until every video
+                // has come up once, and never the same video twice in a row.
+                val target = GachaShuffleBag.next(videos)
+                var winner = gacha.candidates.indexOfFirst { it.uriString == target?.uriString }
+                if (target != null && winner < 0) {
+                    val slot = (gacha.reel.value.roundToInt() + gacha.candidates.size / 2).mod(gacha.candidates.size)
+                    gacha.candidates = gacha.candidates.toMutableList().also { it[slot] = target }
+                    winner = slot
+                }
                 val count = gacha.candidates.size
-                val winner = Random.nextInt(count)
+                if (winner < 0) winner = Random.nextInt(count)
                 val duration = Random.nextInt(3500, 5200)
                 val start = gacha.reel.value.roundToInt()
                 gacha.reel.snapTo(start.toFloat())
@@ -759,6 +768,35 @@ private fun reelDistance(index: Int, reel: Float, count: Int): Float {
 }
 
 private enum class MochyGachaPhase { Idle, Rolling, Landed }
+
+/**
+ * Keeps the roll fair for the whole app session: every video comes up once (in random
+ * order) before any repeats, and the next round never starts with the last pick.
+ */
+private object GachaShuffleBag {
+    private val bag = ArrayDeque<String>()
+    private var last: String? = null
+
+    fun next(videos: List<Video>): Video? {
+        val byUri = videos.filter { it.uriString.isNotBlank() }.associateBy { it.uriString }
+        if (byUri.isEmpty()) return null
+        if (byUri.size == 1) return byUri.values.first().also { last = it.uriString }
+        // Drop entries for videos that are gone.
+        bag.retainAll { it in byUri }
+        if (bag.isEmpty()) {
+            val fresh = byUri.keys.shuffled().toMutableList()
+            if (fresh.first() == last) {
+                // Move the last pick away from the front so it can't repeat right away.
+                val swap = 1 + Random.nextInt(fresh.size - 1)
+                fresh[0] = fresh[swap].also { fresh[swap] = fresh[0] }
+            }
+            bag.addAll(fresh)
+        }
+        val pick = bag.removeFirst()
+        last = pick
+        return byUri[pick]
+    }
+}
 
 @Stable
 private class MochyGachaState {

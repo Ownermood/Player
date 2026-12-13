@@ -116,6 +116,27 @@ if grep -qi "Based on Krypton Player (AGPL-3.0)" "$OUT"/07_about*.ui.xml 2>/dev/
 HITS=$(grep -il "github\|ownermood" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
 if [ -n "$HITS" ]; then fail "GitHub/repo text visible on: $HITS"; else pass "no GitHub or repo text on any captured screen (settings + About included)"; fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+# 4c. Home "roll!!" button: each tap must play a different video (4 videos -> 4 different picks)
+for n in a b c; do adb push "$CLIP" /sdcard/Movies/roll_$n.mp4 >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/roll_$n.mp4 >/dev/null; done
+sleep 6
+PICKS=""
+for r in 1 2 3 4; do
+  adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 4
+  XY=""
+  for t in 1 2 3 4 5 6; do shot "08_roll_${r}_$t"; XY=$(nodebounds "08_roll_${r}_$t" "roll!!") && break
+    # the hero carousel may show the other card: swipe it back
+    adb shell input swipe $((SW/5)) $((SH/3)) $((SW*4/5)) $((SH/3)) 250; sleep 2; done
+  [ -z "$XY" ] && { note "roll $r: roll!! button not found: $(uitext 08_roll_${r}_$t)"; continue; }
+  adb logcat -c; adb shell input tap $XY; sleep 11
+  D=$(adb shell dumpsys activity activities | grep -m1 -oE "dat=[^ }]+[^}]*PlayerActivity" | grep -oE "dat=[^ }]+" | head -1)
+  [ -z "$D" ] && D=$(adb logcat -d | grep -m1 -oE "dat=[^ }]+ .*PlayerActivity" | grep -oE "dat=[^ }]+" | head -1)
+  note "roll $r played: ${D:-unknown}"
+  PICKS="$PICKS ${D:-none$r}"
+  adb shell input keyevent KEYCODE_BACK; sleep 3
+done
+NP=$(echo $PICKS | wc -w); ND=$(echo $PICKS | tr ' ' '\n' | grep -v '^none' | sort -u | wc -l)
+if [ "$NP" -eq 4 ] && [ "$ND" -eq 4 ]; then pass "roll!! played 4 different videos in 4 taps"
+else fail "roll!! picks not all different: $PICKS"; fi
 UHITS=$(grep -il "Unable to Connect" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
 if [ -n "$UHITS" ]; then fail "'Unable to Connect' visible on: $UHITS"; else pass "no 'Unable to Connect' screen anywhere"; fi
 
