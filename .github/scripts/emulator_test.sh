@@ -118,7 +118,9 @@ adb shell input swipe 540 1900 540 500 300; sleep 4
 shot 05_app_drawer
 if grep -q 'Villan Player' "$OUT/05_app_drawer.ui.xml" 2>/dev/null; then pass "launcher shows the name Villan Player"; else note "launcher drawer text: $(grep -o '\(text\|content-desc\)="[^"]\+"' "$OUT/05_app_drawer.ui.xml" | head -30 | tr '\n' ' ')"; fi
 adb shell input keyevent KEYCODE_HOME
-if grep -il krypton "$OUT"/*.ui.xml >/dev/null 2>&1; then fail "old name Krypton visible on: $(grep -il krypton "$OUT"/*.ui.xml | xargs -n1 basename | tr '\n' ' ')"; else pass "no Krypton text on any captured screen"; fi
+# The one allowed mention is the credit line on About.
+KHITS=$(for f in "$OUT"/*.ui.xml; do sed 's/Based on Krypton Player (AGPL-3.0)//g' "$f" | grep -qi krypton && basename "$f"; done | tr '\n' ' ')
+if [ -n "$KHITS" ]; then fail "old name Krypton visible on: $KHITS"; else pass "no Krypton text on any captured screen (apart from the credit line)"; fi
 for s in 01_launch_25s 02_launch_40s 03_local_b 04_hls_b 05_app_drawer; do
   [ -f "$OUT/$s.png" ] || continue
   ffmpeg -loglevel error -y -i "$OUT/$s.png" -vf scale=360:-1 -q:v 6 "$OUT/$s.jpg" && { echo "SHOT_BEGIN $s"; base64 -w0 "$OUT/$s.jpg"; echo; echo "SHOT_END $s"; }
