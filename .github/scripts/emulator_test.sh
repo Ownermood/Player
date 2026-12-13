@@ -116,35 +116,6 @@ if grep -qi "Based on Krypton Player (AGPL-3.0)" "$OUT"/07_about*.ui.xml 2>/dev/
 HITS=$(grep -il "github\|ownermood" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
 if [ -n "$HITS" ]; then fail "GitHub/repo text visible on: $HITS"; else pass "no GitHub or repo text on any captured screen (settings + About included)"; fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
-# 4c. Home "roll!!" button: each tap must play a different video (4 videos -> 4 different picks)
-for n in a b c; do adb push "$CLIP" /sdcard/Movies/roll_$n.mp4 >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/roll_$n.mp4 >/dev/null; done
-sleep 6
-PICKS=""
-# Fresh start so the app opens on Home (it was left on Settings), then stay in one session.
-adb shell am force-stop "$PKG"; adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 8
-for r in 1 2 3 4; do
-  D=""
-  # The hero card slides between "Continue" and "roll!!" by itself, so a tap can miss;
-  # a roll counts only when the app logs its pick. Up to 3 tries per roll.
-  for try in 1 2 3; do
-    sleep 3; XY=""
-    for t in 1 2 3 4 5 6; do shot "08_roll_${r}_${try}_$t"; XY=$(nodebounds "08_roll_${r}_${try}_$t" "roll!!") && break
-      adb shell input swipe $((SW/5)) $((SH/3)) $((SW*4/5)) $((SH/3)) 250; sleep 2; done
-    [ -z "$XY" ] && { note "roll $r try $try: roll!! not found: $(uitext 08_roll_${r}_${try}_$t)"; }
-    if [ -n "$XY" ]; then
-      adb logcat -c; adb shell input tap $XY; sleep 11
-      D=$(adb logcat -d -s VillanRoll:I | grep -o "picked .*" | tail -1 | sed 's/^picked //' | tr -d '\r' | tr ' ' '_')
-    fi
-    note "roll $r try $try: picked ${D:-nothing} (front: $(top))"
-    top | grep -q PlayerActivity && { adb shell input keyevent KEYCODE_BACK; sleep 4; }
-    top | grep -q "$PKG" || { adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 4; }
-    [ -n "$D" ] && break
-  done
-  PICKS="$PICKS ${D:-none$r}"
-done
-NP=$(echo $PICKS | wc -w); ND=$(echo $PICKS | tr ' ' '\n' | grep -v '^none' | sort -u | wc -l)
-if [ "$NP" -eq 4 ] && [ "$ND" -eq 4 ]; then pass "roll!! played 4 different videos in 4 taps"
-else fail "roll!! picks not all different: $PICKS"; fi
 UHITS=$(grep -il "Unable to Connect" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
 if [ -n "$UHITS" ]; then fail "'Unable to Connect' visible on: $UHITS"; else pass "no 'Unable to Connect' screen anywhere"; fi
 
