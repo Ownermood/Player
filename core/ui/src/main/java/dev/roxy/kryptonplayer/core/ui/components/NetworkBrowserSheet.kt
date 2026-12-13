@@ -119,8 +119,8 @@ fun MochyNetworkBrowserSheet(
         }
         if (user.isNotBlank() || password.isNotBlank()) {
             SmbCredentialsStore.save(context, loc.host, user.trim(), password)
-        } else if (loc.user != null) {
-            SmbCredentialsStore.save(context, loc.host, loc.user, loc.password.orEmpty())
+        } else {
+            loc.user?.let { u -> SmbCredentialsStore.save(context, loc.host, u, loc.password.orEmpty()) }
         }
         val clean = loc.copy(user = null, password = null).publicUrl()
         SmbCredentialsStore.rememberPlace(context, clean)
@@ -246,6 +246,7 @@ fun MochyNetworkBrowserSheet(
                             when (val place = current) {
                                 is BrowsePlace.Smb -> stack.add(BrowsePlace.Smb(entry.target, entry.name))
                                 is BrowsePlace.Dlna -> stack.add(BrowsePlace.Dlna(place.server, entry.target, entry.name))
+                                null -> Unit
                             }
                         } else {
                             scope.launch { onPlay(entry.target) }

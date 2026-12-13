@@ -759,8 +759,8 @@ private fun shareStreamUrl(context: Context, text: String) {
 private fun stripSmbPassword(context: Context, url: String): String {
     if (!url.lowercase().startsWith("smb://")) return url
     val loc = dev.roxy.kryptonplayer.core.data.lan.SmbLocation.parse(url) ?: return url
-    if (loc.user != null) {
-        dev.roxy.kryptonplayer.core.data.lan.SmbCredentialsStore.save(context, loc.host, loc.user, loc.password.orEmpty())
+    loc.user?.let { u ->
+        dev.roxy.kryptonplayer.core.data.lan.SmbCredentialsStore.save(context, loc.host, u, loc.password.orEmpty())
     }
     return loc.copy(user = null, password = null).publicUrl()
 }
