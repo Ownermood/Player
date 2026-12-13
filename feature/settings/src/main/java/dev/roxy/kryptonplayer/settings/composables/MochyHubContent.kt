@@ -57,6 +57,7 @@ import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
 import androidx.compose.material.icons.rounded.OpenInBrowser
 import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.Button
@@ -797,6 +798,16 @@ private fun MochyHeroStageCard(
                         .testTag("hub_quick_network_stream"),
                 )
             }
+
+            val browserContext = LocalContext.current
+            HubActionPill(
+                label = "Browser",
+                iconVector = Icons.Rounded.Public,
+                onClick = { dev.roxy.kryptonplayer.core.data.browser.BrowserLaunch.open(browserContext) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("hub_quick_browser"),
+            )
         }
     }
 }

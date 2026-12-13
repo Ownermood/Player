@@ -27,6 +27,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -483,14 +484,19 @@ fun MochyNetworkStreamSheet(
             }
         }
 
-        // Browse PC / NAS shared folders (SMB) and media servers (DLNA)
+        // Browse PC / NAS shared folders (SMB) and media servers (DLNA), plus a small "open in browser" button
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
         Surface(
             onClick = { showNetworkBrowser = true },
             shape = RoundedCornerShape(14.dp),
             color = MochiTokens.CardSurface,
             border = BorderStroke(0.6.dp, MochiTokens.HairlineBorder),
             modifier = Modifier
-                .fillMaxWidth()
+                .weight(1f)
                 .bouncyPress(),
         ) {
             Row(
@@ -518,6 +524,32 @@ fun MochyNetworkStreamSheet(
                     )
                 }
             }
+        }
+        Surface(
+            onClick = {
+                val typed = url.trim()
+                onDismiss()
+                dev.roxy.kryptonplayer.core.data.browser.BrowserLaunch.open(
+                    context,
+                    typed.takeIf { it.startsWith("http://", true) || it.startsWith("https://", true) },
+                )
+            },
+            shape = RoundedCornerShape(14.dp),
+            color = MochiTokens.CardSurface,
+            border = BorderStroke(0.6.dp, MochiTokens.HairlineBorder),
+            modifier = Modifier
+                .size(58.dp)
+                .bouncyPress(),
+        ) {
+            Box(contentAlignment = Alignment.Center) {
+                Icon(
+                    imageVector = androidx.compose.material.icons.Icons.Rounded.Public,
+                    contentDescription = "Open in browser",
+                    tint = STREAM_ACCENT,
+                    modifier = Modifier.size(22.dp),
+                )
+            }
+        }
         }
 
         if (showNetworkBrowser) {
