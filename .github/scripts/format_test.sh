@@ -159,11 +159,13 @@ browsertest() {
   if [ -z "$b" ]; then bad "browser: no Browser row on the Hub ($(grep -o 'text="[^"]\+"' "$OUT/br_hub.ui.xml" | head -8 | tr '\n' ' '))"; return; fi
   set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 4; shot br_open
   if adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1 | grep -q BrowserActivity; then ok "browser opens from the Hub"; else bad "browser did not open"; return; fi
+  adb logcat -c
   b=$(grep -o "<node[^>]*>" "$OUT/br_open.ui.xml" | grep -E 'class="android.widget.EditText"' | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ')
   set -- $b; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 1
   adb shell input text "example.com"; adb shell input keyevent KEYCODE_ENTER; sleep 12; shot br_site
-  if grep -q "Example Domain" "$OUT/br_site.ui.xml" 2>/dev/null || adb logcat -d | grep -q "VillanBrowser.*page loaded"; then ok "browser loads a site (example.com)"; else bad "browser: site did not load ($(grep -o 'text="[^"]\+"' "$OUT/br_site.ui.xml" | head -6 | tr '\n' ' '))"; fi
-  adb logcat -d | grep -E "VillanBrowser|AndroidRuntime|FATAL" | tail -8 | sed 's/^/   [browser] /' | tee -a "$R"
+  # Page finished: the bar shows the address the page itself reports (with trailing slash) and the reload button is back
+  if grep -q "Example Domain" "$OUT/br_site.ui.xml" 2>/dev/null || { grep -q 'text="https://example.com/"' "$OUT/br_site.ui.xml" && grep -q 'text="↻"' "$OUT/br_site.ui.xml"; }; then ok "browser loads a site (example.com)"; else bad "browser: site did not load ($(grep -o 'text="[^"]\+"' "$OUT/br_site.ui.xml" | head -6 | tr '\n' ' '))"; fi
+  adb logcat -d | grep -E "E VillanBrowser|E AndroidRuntime|FATAL|chromium" | grep -v uiautomator | tail -12 | sed 's/^/   [browser] /' | tee -a "$R"
   adb shell am force-stop "$PKG"; sleep 1
 }
 browsertest

@@ -102,7 +102,16 @@ else note "bottom bar not found on home: $(uitext 05h_home)"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "kryptonplayer://app/settings" -p "$PKG" >/dev/null 2>&1
 sleep 6; shot 06_settings
 note "settings text: $(uitext 06_settings)"
-if XY=$(nodebounds 06_settings "App Settings"); then adb shell input tap $XY; sleep 5; shot 06_settings; note "app settings text: $(uitext 06_settings)"; fi
+if XY=$(nodebounds 06_settings "App Settings"); then
+  set -- $XY
+  note "App Settings row at $XY (screen ${SW}x${SH})"
+  # Keep the tap clear of the floating bottom bar: scroll the row up first if it sits in the bottom fifth
+  if [ "$2" -gt $((SH*4/5)) ]; then
+    adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/3)) 400; sleep 2; shot 06_settings
+    XY=$(nodebounds 06_settings "App Settings") && note "after scroll: App Settings row at $XY"
+  fi
+  adb shell input tap $XY; sleep 5; shot 06_settings; note "app settings text: $(uitext 06_settings)"
+fi
 ABOUT_OK=0
 for i in 0 1 2 3 4 5 6 7 8; do
   [ $i -gt 0 ] && { adb shell input swipe $((SW/2)) $((SH*3/4)) $((SW/2)) $((SH/4)) 300; sleep 2; shot "06_settings_s$i"; F="06_settings_s$i"; } || F=06_settings
