@@ -1,0 +1,65 @@
+name: Format test (latest release on emulator)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  formats:
+    name: Play every format on the emulator
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download the latest released APK
+        run: |
+          mkdir -p apk
+          curl -sSfL -o apk/app.apk "https://github.com/${{ github.repository }}/releases/latest/download/Villan-Player-arm64-v8a.apk"
+          ls -lh apk
+
+      - name: Make one sample per format
+        continue-on-error: true
+        run: |
+          if ! command -v ffmpeg >/dev/null; then sudo apt-get update -q && sudo apt-get install -y -q ffmpeg; fi
+          bash .github/scripts/make_samples.sh samples
+
+      - name: Shared folder (SMB) and FTP server on the build machine (format test)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -q samba >/dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q samba; }
+          sudo mkdir -p /srv/vshare
+          sudo cp samples/*.mkv samples/*.mp4 /srv/vshare/ 2>/dev/null || true
+          sudo chmod -R a+rX /srv/vshare
+          printf '[global]\n  map to guest = Bad User\n  server min protocol = SMB2_02\n  guest account = nobody\n[vshare]\n  path = /srv/vshare\n  guest ok = yes\n  read only = yes\n  browseable = yes\n' | sudo tee /etc/samba/smb.conf
+          (sudo systemctl restart smbd || sudo service smbd restart) && sleep 2
+          if sudo ss -ltnp | grep -q ':445 '; then echo "SMB_READY=1" >> "$GITHUB_ENV"; fi
+          python3 -m pip install -q pyftpdlib && (nohup python3 -m pyftpdlib -p 2121 -d samples > ftp.log 2>&1 &) && sleep 2
+          if ss -ltn | grep -q ':2121 '; then echo "FTP_READY=1" >> "$GITHUB_ENV"; fi
+          (nohup python3 -m http.server 8000 -d samples > http.log 2>&1 &) && sleep 2
+          if ss -ltn | grep -q ':8000 '; then echo "HTTP_READY=1" >> "$GITHUB_ENV"; fi
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run format test
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          ram-size: 4096M
+          disk-size: 6000M
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
+          disable-animations: true
+          script: |
+            adb install -r -g apk/app.apk
+            adb shell monkey -p com.villan.player -c android.intent.category.LAUNCHER 1 || true
+            sleep 15
+            bash .github/scripts/format_test.sh samples out || true

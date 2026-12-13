@@ -196,6 +196,8 @@ jobs:
           if sudo ss -ltnp | grep -q ':445 '; then echo "SMB_READY=1" >> "$GITHUB_ENV"; fi
           python3 -m pip install -q pyftpdlib && (nohup python3 -m pyftpdlib -p 2121 -d samples > ftp.log 2>&1 &) && sleep 2
           if ss -ltn | grep -q ':2121 '; then echo "FTP_READY=1" >> "$GITHUB_ENV"; fi
+          (nohup python3 -m http.server 8000 -d samples > http.log 2>&1 &) && sleep 2
+          if ss -ltn | grep -q ':8000 '; then echo "HTTP_READY=1" >> "$GITHUB_ENV"; fi
 
       - name: Enable KVM
         run: |

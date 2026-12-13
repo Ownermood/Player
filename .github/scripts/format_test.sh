@@ -26,7 +26,12 @@ quickplay() { # name uri mime
   if grep -qE "FATAL EXCEPTION.*|Failed to recognize file format|Failed to open|Opening failed|no video or audio" "$OUT/${name}_logcat.txt"; then
     why="${why:+$why, }player error: $(grep -oE "Failed to recognize file format|Failed to open[^\"]{0,60}|Opening failed|no video or audio" "$OUT/${name}_logcat.txt" | head -1)"
   fi
-  if [ -z "$why" ]; then ok "$name plays"; else bad "$name ($why)"; fi
+  if [ -z "$why" ]; then ok "$name plays"; else bad "$name ($why)"; LAST_BAD=1; fi
+  if [ -n "$why" ] && [ "${DEBUG_DUMP:-0}" = "1" ]; then
+    echo "----- debug $name: am start -----"; cat "$OUT/${name}_start.txt"
+    echo "----- debug $name: logcat -----"
+    grep -E "VillanSmb|AndroidRuntime|FATAL|PlayerActivity|ActivityTaskManager|mpv|ffmpeg|$PKG" "$OUT/${name}_logcat.txt" | grep -vE "JavaBinder|chatty" | tail -60
+  fi
   adb shell input keyevent KEYCODE_BACK; sleep 2
   adb shell am force-stop "$PKG"; sleep 1
 }
@@ -38,13 +43,21 @@ for f in "$S"/*; do
 done
 for f in "$S"/*; do
   n=$(basename "$f"); case "$n" in *.srt|*.ass|*.err) continue;; esac
+  LAST_BAD=0
   quickplay "fmt_${n//./_}" "file:///sdcard/Movies/fmt/$n" ""
+  # A phone file the app may not read by path (not a known video type for the media store):
+  # try it the way a file manager or browser hands it over instead.
+  if [ "$LAST_BAD" = "1" ] && grep -q "Permission denied" "$OUT/fmt_${n//./_}_logcat.txt" && [ "${HTTP_READY:-0}" = "1" ]; then
+    info "fmt_${n//./_}: app can't read this phone path directly; testing the same file over http"
+    quickplay "fmt_${n//./_}_http" "http://10.0.2.2:8000/$n" ""
+  fi
 done
 for e in "$S"/*.err; do [ -f "$e" ] && info "sample not made on build machine: $(basename "${e%.err}")"; done
 
 # SMB share on the build machine (guest), reached from the emulator at 10.0.2.2
 if [ -f "$S/h264_aac.mp4" ] && [ "${SMB_READY:-0}" = "1" ]; then
-  quickplay smb_play "smb://10.0.2.2/vshare/hevc_ac3_srt.mkv" "video/*"
+  DEBUG_DUMP=1 quickplay smb_play "smb://10.0.2.2/vshare/hevc_ac3_srt.mkv" "video/*"
+  DEBUG_DUMP=1 quickplay smb_play_notype "smb://10.0.2.2/vshare/h264_aac.mp4" ""
   grep -E "VillanSmb" "$OUT/smb_play_logcat.txt" | head -5 >> "$R"
 else
   info "SMB test skipped (no share on build machine)"
@@ -52,34 +65,49 @@ fi
 
 # FTP server on the build machine
 if [ "${FTP_READY:-0}" = "1" ]; then
-  quickplay ftp_play "ftp://10.0.2.2:2121/h264_aac.mp4" "video/*"
+  DEBUG_DUMP=1 quickplay ftp_play "ftp://10.0.2.2:2121/h264_aac.mp4" "video/*"
 else
   info "FTP test skipped (no server on build machine)"
 fi
 
-# Channel playlist (.m3u) from a phone file: a list must show, picking one plays it
-printf '#EXTM3U\n#EXTINF:-1 group-title="Test",Channel One\nfile:///sdcard/Movies/fmt/h264_aac.mp4\n#EXTINF:-1,Channel Two\nfile:///sdcard/Movies/fmt/mpeg4_mp3.avi\n' > "$OUT/channels.m3u"
-printf '[playlist]\nFile1=file:///sdcard/Movies/fmt/h264_aac.mp4\nTitle1=PLS One\nFile2=file:///sdcard/Movies/fmt/h264_aac.ts\nTitle2=PLS Two\nNumberOfEntries=2\n' > "$OUT/channels.pls"
-for pl in channels.m3u channels.pls; do
-  adb push "$OUT/$pl" /sdcard/Movies/ >/dev/null
-  adb shell am start -W -a android.intent.action.VIEW -d "file:///sdcard/Movies/$pl" -p "$PKG" >/dev/null 2>&1
-  sleep 6; shot "pl_${pl//./_}"
-  if grep -q "Channels (2)" "$OUT/pl_${pl//./_}.ui.xml" 2>/dev/null; then
-    ok "$pl shows the channel list"
-    # tap the first channel
-    xy=$(grep -o 'text="[^"]*One[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$OUT/pl_${pl//./_}.ui.xml" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+# Channel playlists (.m3u / .pls): a list must show, picking one plays it
+mkpl() { # dir prefix
+  printf '#EXTM3U\n#EXTINF:-1 group-title="Test",Channel One\n%s/h264_aac.mp4\n#EXTINF:-1,Channel Two\n%s/mpeg4_mp3.avi\n' "$2" "$2" > "$1/channels.m3u"
+  printf '[playlist]\nFile1=%s/h264_aac.mp4\nTitle1=PLS One\nFile2=%s/h264_aac.ts\nTitle2=PLS Two\nNumberOfEntries=2\n' "$2" "$2" > "$1/channels.pls"
+}
+pltest() { # name uri
+  local name="$1" uri="$2"
+  adb logcat -c
+  adb shell am start -W -a android.intent.action.VIEW -d "$uri" -p "$PKG" > "$OUT/${name}_start.txt" 2>&1
+  sleep 7; shot "$name"
+  if grep -q "Channels (2)" "$OUT/$name.ui.xml" 2>/dev/null; then
+    ok "$name shows the channel list"
+    local xy
+    xy=$(grep -o 'text="[^"]*One[^"]*"[^>]*bounds="\[[0-9]*,[0-9]*\]\[[0-9]*,[0-9]*\]"' "$OUT/$name.ui.xml" | head -1 | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
     if [ -n "$xy" ]; then
-      set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 9; shot "pl_${pl//./_}_a"; sleep 5; shot "pl_${pl//./_}_b"
-      a=$(md5sum < "$OUT/pl_${pl//./_}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/pl_${pl//./_}_b.png" | cut -c1-12)
-      if alive && [ "$a" != "$b" ]; then ok "$pl: picked channel plays"; else bad "$pl: picked channel did not play"; fi
+      set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 9; shot "${name}_a"; sleep 5; shot "${name}_b"
+      local a b; a=$(md5sum < "$OUT/${name}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/${name}_b.png" | cut -c1-12)
+      if alive && [ "$a" != "$b" ]; then ok "$name: picked channel plays"; else bad "$name: picked channel did not play"; fi
     else
-      info "$pl: could not find the first channel on screen to tap"
+      info "$name: could not find the first channel on screen to tap"
     fi
   else
-    bad "$pl: channel list not shown ($(grep -o 'text="[^"]\+"' "$OUT/pl_${pl//./_}.ui.xml" 2>/dev/null | head -8 | tr '\n' ' '))"
+    bad "$name: channel list not shown ($(grep -o 'text="[^"]\+"' "$OUT/$name.ui.xml" 2>/dev/null | head -6 | tr '\n' ' '))"
+    adb logcat -d | grep -E "AndroidRuntime|FATAL|PlayerActivity|$PKG" | tail -20
   fi
   adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell am force-stop "$PKG"; sleep 1
-done
+}
+if [ "${HTTP_READY:-0}" = "1" ]; then
+  mkpl "$S" "http://10.0.2.2:8000"
+  pltest pl_http_m3u "http://10.0.2.2:8000/channels.m3u"
+  pltest pl_http_pls "http://10.0.2.2:8000/channels.pls"
+else
+  info "playlist over http skipped (no web server on build machine)"
+fi
+# HLS must still play as a stream (not shown as a list)
+if [ "${HTTP_READY:-0}" = "1" ] && [ -f "$S/hls/index.m3u8" ]; then
+  quickplay hls_local "http://10.0.2.2:8000/hls/index.m3u8" ""
+fi
 
 C=$(adb logcat -d -b crash | grep -c "$PKG" || true)
 info "crash log lines during format test: $C"

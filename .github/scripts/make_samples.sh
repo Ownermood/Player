@@ -37,3 +37,4 @@ mk mpeg4_mp3.divx    $V $A -c:v mpeg4 -q:v 5 -c:a libmp3lame -f avi -shortest
 mk h264_aac.f4v      $V $A -c:v libx264 -pix_fmt yuv420p -c:a aac -f mp4 -shortest
 mk mpeg2_pcm.mxf   -f lavfi -i testsrc2=duration=20:size=720x576:rate=25 $A -c:v mpeg2video -q:v 5 -c:a pcm_s16le -ar 48000 -shortest
 ls -la "$D"
+mkdir -p "$D/hls" && ffmpeg -y -loglevel error $V $A -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest -f hls -hls_time 4 -hls_playlist_type vod "$D/hls/index.m3u8" && echo "made hls/index.m3u8"
