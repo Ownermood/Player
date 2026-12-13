@@ -59,7 +59,10 @@ import dev.roxy.kryptonplayer.core.ui.designsystem.NextIcons
 import dev.roxy.kryptonplayer.core.ui.liquidglass.PlatformBackdrop
 import org.json.JSONArray
 
-private val STREAM_SCHEMES = listOf("https://", "rtsp://", "rtmp://", "http://", "udp://", "tdlib://")
+private val STREAM_SCHEMES = buildList {
+    addAll(listOf("https://", "http://", "rtsp://", "rtmp://", "udp://", "rtp://", "mms://", "ftp://", "smb://"))
+    if (dev.roxy.kryptonplayer.core.model.FeatureFlags.TELEGRAM_CLOUD_ENABLED) add("tdlib://")
+}
 private val STREAM_ACCENT = Color(0xFF38BDF8)
 
 private data class NetworkStreamDescriptor(
@@ -121,8 +124,10 @@ fun MochyNetworkStreamSheet(
     val descriptor = remember(url) { detectNetworkStreamInfo(url) }
     val showClipboardSuggestion = clipboardUrl != null && !clipboardUrl.equals(url.trim(), ignoreCase = true)
 
+    var showNetworkBrowser by remember { mutableStateOf(false) }
+
     fun launchStream(raw: String) {
-        val cleaned = normalizeStreamInput(raw)
+        val cleaned = stripSmbPassword(context, normalizeStreamInput(raw))
         if (!detectNetworkStreamInfo(cleaned).isPlayable) {
             Toast.makeText(context, "Enter a valid stream URL", Toast.LENGTH_SHORT).show()
             return
@@ -437,6 +442,54 @@ fun MochyNetworkStreamSheet(
             }
         }
 
+        // Browse PC / NAS shared folders (SMB) and media servers (DLNA)
+        Surface(
+            onClick = { showNetworkBrowser = true },
+            shape = RoundedCornerShape(14.dp),
+            color = MochiTokens.CardSurface,
+            border = BorderStroke(0.6.dp, MochiTokens.HairlineBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .bouncyPress(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    imageVector = NextIcons.Folder,
+                    contentDescription = null,
+                    tint = STREAM_ACCENT,
+                    modifier = Modifier.size(20.dp),
+                )
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = "Browse network",
+                        fontSize = 13.5.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Color.White,
+                    )
+                    Text(
+                        text = "PC / NAS shared folders (SMB) and media servers (DLNA)",
+                        fontSize = 11.sp,
+                        color = MochiTokens.SubtleText,
+                    )
+                }
+            }
+        }
+
+        if (showNetworkBrowser) {
+            MochyNetworkBrowserSheet(
+                onDismiss = { showNetworkBrowser = false },
+                onPlay = { target ->
+                    showNetworkBrowser = false
+                    onDismiss()
+                    onPlayStream(target)
+                },
+            )
+        }
+
         // VLC-style Persistent Recent Streams History
         if (recentUrls.isNotEmpty()) {
             Row(
@@ -642,6 +695,10 @@ private fun detectNetworkStreamInfo(raw: String): NetworkStreamDescriptor {
         lower.startsWith("rtsp://") -> "RTSP" to "RTSP Live Network Feed"
         lower.startsWith("rtmp://") -> "RTMP" to "RTMP Live Broadcast"
         lower.startsWith("udp://") || lower.startsWith("rtp://") -> "UDP" to "UDP / RTP Multicast Stream"
+        lower.startsWith("mms") -> "MMS" to "MMS Network Stream"
+        lower.startsWith("ftp://") -> "FTP" to "FTP Server File"
+        lower.startsWith("smb://") -> "SMB" to "PC / NAS Shared Folder File"
+        lower.substringBefore('?').endsWith(".m3u") || lower.substringBefore('?').endsWith(".pls") -> "LIST" to "Channel Playlist (.m3u / .pls)"
         lower.contains(".mkv") -> "MKV" to "Matroska Video Stream (.mkv)"
         lower.contains(".mp4") -> "MP4" to "MP4 Direct Stream (.mp4)"
         lower.startsWith("http://") -> "HTTP" to "HTTP Direct Network Stream"
@@ -675,7 +732,7 @@ private fun readClipboardText(context: Context): String? {
 private fun readClipboardStreamUrl(context: Context): String? {
     val text = readClipboardText(context)?.takeIf { it.isNotBlank() } ?: return null
     val lower = text.lowercase()
-    val validPrefix = STREAM_SCHEMES.any { lower.startsWith(it) } || lower.startsWith("rtp://") || lower.startsWith("mms://")
+    val validPrefix = STREAM_SCHEMES.any { lower.startsWith(it) } || lower.startsWith("rtmps://") || lower.startsWith("mmsh://")
     return if (validPrefix && !text.contains('\n')) text else null
 }
 
@@ -696,4 +753,14 @@ private fun shareStreamUrl(context: Context, text: String) {
     }.onFailure {
         Toast.makeText(context, "Unable to share link", Toast.LENGTH_SHORT).show()
     }
+}
+
+/** Moves an smb:// password into private storage so history and play links never hold it. */
+private fun stripSmbPassword(context: Context, url: String): String {
+    if (!url.lowercase().startsWith("smb://")) return url
+    val loc = dev.roxy.kryptonplayer.core.data.lan.SmbLocation.parse(url) ?: return url
+    if (loc.user != null) {
+        dev.roxy.kryptonplayer.core.data.lan.SmbCredentialsStore.save(context, loc.host, loc.user, loc.password.orEmpty())
+    }
+    return loc.copy(user = null, password = null).publicUrl()
 }

@@ -261,3 +261,14 @@
 -keep class dev.roxy.kryptonplayer.core.data.update.ApkAsset { *; }
 -keep class dev.roxy.kryptonplayer.core.data.update.UpdateState** { *; }
 
+
+# SMB client (smbj) + its crypto/event deps
+-keep class com.hierynomus.** { *; }
+-keep class net.engio.mbassy.** { *; }
+-keep class org.bouncycastle.** { *; }
+-dontwarn com.hierynomus.**
+-dontwarn net.engio.mbassy.**
+-dontwarn org.bouncycastle.**
+-dontwarn javax.security.auth.kerberos.**
+-dontwarn org.ietf.jgss.**
+-dontwarn org.slf4j.**

@@ -180,6 +180,23 @@ jobs:
             -f lavfi -i sine=frequency=440:duration=30 -c:v libx264 -pix_fmt yuv420p -c:a aac -shortest test_clip.mp4
           ls -lh test_clip.mp4
 
+      - name: Make one sample per format (format test)
+        continue-on-error: true
+        run: bash .github/scripts/make_samples.sh samples
+
+      - name: Shared folder (SMB) and FTP server on the build machine (format test)
+        continue-on-error: true
+        run: |
+          sudo apt-get install -y -q samba >/dev/null 2>&1 || { sudo apt-get update -q && sudo apt-get install -y -q samba; }
+          sudo mkdir -p /srv/vshare
+          sudo cp samples/*.mkv samples/*.mp4 /srv/vshare/ 2>/dev/null || true
+          sudo chmod -R a+rX /srv/vshare
+          printf '[global]\n  map to guest = Bad User\n  server min protocol = SMB2_02\n  guest account = nobody\n[vshare]\n  path = /srv/vshare\n  guest ok = yes\n  read only = yes\n  browseable = yes\n' | sudo tee /etc/samba/smb.conf
+          (sudo systemctl restart smbd || sudo service smbd restart) && sleep 2
+          if sudo ss -ltnp | grep -q ':445 '; then echo "SMB_READY=1" >> "$GITHUB_ENV"; fi
+          python3 -m pip install -q pyftpdlib && (nohup python3 -m pyftpdlib -p 2121 -d samples > ftp.log 2>&1 &) && sleep 2
+          if ss -ltn | grep -q ':2121 '; then echo "FTP_READY=1" >> "$GITHUB_ENV"; fi
+
       - name: Enable KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -196,7 +213,9 @@ jobs:
           disk-size: 6000M
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
           disable-animations: true
-          script: bash .github/scripts/emulator_test.sh apk/app-arm64-v8a-release.apk test_clip.mp4 emulator-out
+          script: |
+            bash .github/scripts/emulator_test.sh apk/app-arm64-v8a-release.apk test_clip.mp4 emulator-out
+            bash .github/scripts/format_test.sh samples emulator-out/formats || true
 
       - name: Upload screenshots and logs
         if: always()

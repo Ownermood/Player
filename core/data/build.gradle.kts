@@ -103,6 +103,8 @@ dependencies {
 
     // HTTP Streaming Proxy
     implementation(libs.nanohttpd)
+    // SMB (Windows/NAS shared folders)
+    implementation(libs.smbj)
     implementation(libs.okhttp)
 
     // Hilt

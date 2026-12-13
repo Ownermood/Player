@@ -240,8 +240,86 @@ class PlayerActivity : ComponentActivity() {
 
         playVideoJob?.cancel()
         playVideoJob = lifecycleScope.launch {
+            if (dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.looksLikePlaylistName(uri.toString()) ||
+                dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.isPlaylistMime(intent.type)
+            ) {
+                when (val pick = pickFromPlaylist(uri)) {
+                    PlaylistPick.Cancelled -> { finish(); return@launch }
+                    is PlaylistPick.Play -> { playVideo(pick.uri); return@launch }
+                }
+            }
             playVideo(uri)
         }
+    }
+
+    private sealed class PlaylistPick {
+        object Cancelled : PlaylistPick()
+        data class Play(val uri: Uri) : PlaylistPick()
+    }
+
+    /**
+     * A channel-list playlist (.m3u / .m3u8 / .pls) shows a list to pick from.
+     * HLS manifests and anything unreadable go to the player unchanged.
+     */
+    private suspend fun pickFromPlaylist(uri: Uri): PlaylistPick {
+        val text = withContext(Dispatchers.IO) { readPlaylistText(uri) } ?: return PlaylistPick.Play(uri)
+        val base = uri.toString().takeIf { it.startsWith("http", ignoreCase = true) }
+        val parsed = withContext(Dispatchers.Default) {
+            runCatching { dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.parse(text, base) }.getOrNull()
+        }
+        val channels = (parsed as? dev.roxy.kryptonplayer.core.data.lan.PlaylistParser.Result.Channels)?.items
+            ?: return PlaylistPick.Play(uri)
+        if (channels.size == 1) return PlaylistPick.Play(Uri.parse(channels.first().url))
+        return kotlinx.coroutines.suspendCancellableCoroutine { cont ->
+            val labels = channels.map { ch -> ch.group?.let { "${ch.name}  ·  $it" } ?: ch.name }.toTypedArray()
+            val dialog = android.app.AlertDialog.Builder(this, android.R.style.Theme_DeviceDefault_Dialog_Alert)
+                .setTitle("Channels (${channels.size})")
+                .setItems(labels) { _, which ->
+                    if (cont.isActive) cont.resumeWith(Result.success(PlaylistPick.Play(Uri.parse(channels[which].url))))
+                }
+                .setOnCancelListener {
+                    if (cont.isActive) cont.resumeWith(Result.success(PlaylistPick.Cancelled))
+                }
+                .create()
+            dialog.show()
+            cont.invokeOnCancellation { runCatching { dialog.dismiss() } }
+        }
+    }
+
+    private fun readPlaylistText(uri: Uri): String? = runCatching {
+        val limit = 4 * 1024 * 1024
+        when (uri.scheme?.lowercase()) {
+            "content", "file" -> contentResolver.openInputStream(uri)?.use { input ->
+                val bytes = input.readNBytesCompat(limit)
+                String(bytes, Charsets.UTF_8)
+            }
+            "http" -> dev.roxy.kryptonplayer.core.data.lan.LanHttp.request(uri.toString()).take(limit)
+            "https" -> {
+                val conn = (java.net.URL(uri.toString()).openConnection() as java.net.HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 8000
+                    instanceFollowRedirects = true
+                }
+                try {
+                    if (conn.responseCode !in 200..299) return@runCatching null
+                    conn.inputStream.use { String(it.readNBytesCompat(limit), Charsets.UTF_8) }
+                } finally {
+                    conn.disconnect()
+                }
+            }
+            else -> null
+        }
+    }.getOrNull()
+
+    private fun java.io.InputStream.readNBytesCompat(limit: Int): ByteArray {
+        val out = java.io.ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        while (out.size() < limit) {
+            val n = read(buf, 0, minOf(buf.size, limit - out.size()))
+            if (n < 0) break
+            out.write(buf, 0, n)
+        }
+        return out.toByteArray()
     }
 
     private fun joinWatchPartyFromDeepLink(roomId: String) {

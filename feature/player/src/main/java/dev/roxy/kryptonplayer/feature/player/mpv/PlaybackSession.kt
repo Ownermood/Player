@@ -743,6 +743,12 @@ object PlaybackSession : MPVLib.EventObserver, MpvShaderRuntime {
     }
 
     private fun resolvePlayablePath(playableUri: String): String {
+        if (dev.roxy.kryptonplayer.core.data.lan.SmbHttpBridge.isSmb(playableUri)) {
+            val context = applicationContext ?: return playableUri
+            return runCatching { dev.roxy.kryptonplayer.core.data.lan.SmbHttpBridge.urlFor(context, playableUri) }
+                .onFailure { Log.w("VillanSmb", "bridge failed", it) }
+                .getOrDefault(playableUri)
+        }
         val parsed = runCatching { Uri.parse(playableUri) }.getOrNull() ?: return playableUri
         if (!ContentResolver.SCHEME_CONTENT.equals(parsed.scheme, ignoreCase = true)) {
             return playableUri
