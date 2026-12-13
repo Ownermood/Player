@@ -120,8 +120,10 @@ adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE
 for n in a b c; do adb push "$CLIP" /sdcard/Movies/roll_$n.mp4 >/dev/null; adb shell am broadcast -a android.intent.action.MEDIA_SCANNER_SCAN_FILE -d file:///sdcard/Movies/roll_$n.mp4 >/dev/null; done
 sleep 6
 PICKS=""
+# Fresh start so the app opens on Home (it was left on Settings), then stay in one session.
+adb shell am force-stop "$PKG"; adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 8
 for r in 1 2 3 4; do
-  adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 4
+  [ "$r" -gt 1 ] && sleep 3
   XY=""
   for t in 1 2 3 4 5 6; do shot "08_roll_${r}_$t"; XY=$(nodebounds "08_roll_${r}_$t" "roll!!") && break
     # the hero carousel may show the other card: swipe it back
