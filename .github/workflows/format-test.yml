@@ -2,6 +2,9 @@ name: Format test (latest release on emulator)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-jxvkq0]
+    paths: ['.github/workflows/format-test.yml', '.github/scripts/format_test.sh']
 
 permissions:
   contents: read
