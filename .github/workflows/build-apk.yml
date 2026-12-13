@@ -237,12 +237,11 @@ jobs:
           cp apk/app-armeabi-v7a-release.apk out/Villan-Player-armeabi-v7a.apk
           cp apk/app-universal-release.apk out/Villan-Player-universal.apk
           (cd out && sha256sum *.apk > SHA256SUMS.txt)
-          # User-facing notes: what changed, then the AGPL credit.
-          {
-            printf '%s\n' "$WHATS_NEW" | tr '|' '\n' | sed -e 's/^ *//' -e '/^$/d' -e 's/^/- /'
-            echo
-            echo "Based on Krypton Player (AGPL-3.0)."
-          } > notes.md
+          # User-facing notes only: what changed. No links, repo or author names
+          # (the app shows this text as is). The credit line lives in the app's About screen.
+          printf '%s\n' "$WHATS_NEW" | tr '|' '\n' | sed -e 's/^ *//' -e '/^$/d' \
+            | grep -viE 'https?://|github|ownermood|repo|roxy' | sed -e 's/^/- /' > notes.md
+          [ -s notes.md ] || echo "- Bug fixes and improvements." > notes.md
           cat notes.md
           gh release create "v${VNAME}" out/* \
             --repo "$GITHUB_REPOSITORY" \

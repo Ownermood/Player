@@ -1468,7 +1468,7 @@ class AppUpdateManager @Inject constructor(
             .filterNot { line ->
                 val l = line.lowercase()
                 "github" in l || "ownermood" in l || "http://" in l || "https://" in l ||
-                    "versioncode" in l || "repository" in l
+                    "versioncode" in l || "repository" in l || "roxybasicneedbot" in l || "www." in l
             }
             .joinToString("\n")
             .replace(Regex("\n{3,}"), "\n\n")
