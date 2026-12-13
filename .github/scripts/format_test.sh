@@ -134,9 +134,12 @@ drmtest() { # name label
   else
     set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 18; shot "${name}_a"; sleep 5; shot "${name}_b"
     local a b; a=$(md5sum < "$OUT/${name}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/${name}_b.png" | cut -c1-12)
-    local lg; lg=$(adb logcat -d | grep -E "VillanDrm|VillanPlaylist|AndroidRuntime|FATAL")
-    echo "$lg" | tail -15 | sed "s/^/   [$name] /" | tee -a "$R"
-    if echo "$lg" | grep -q "isPlaying=true" && [ "$a" != "$b" ] && alive; then ok "$name plays (DRM player, picture moving)"
+    # Release builds strip info logs, so judge by screen: DRM player in front, picture moving, no DRM error
+    local lg; lg=$(adb logcat -d | grep -E "E VillanDrm|E AndroidRuntime|FATAL" | grep -v uiautomator)
+    [ -n "$lg" ] && echo "$lg" | tail -12 | sed "s/^/   [$name] /" | tee -a "$R"
+    local front; front=$(adb shell dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity" | head -1 | tr -d '\r')
+    info "$name: in front: ${front##*/}"
+    if echo "$front" | grep -q DrmPlayerActivity && [ "$a" != "$b" ] && alive && ! echo "$lg" | grep -q "E VillanDrm"; then ok "$name plays (DRM player, picture moving)"
     else bad "$name did not play ($(grep -o 'text="[^"]\+"' "$OUT/${name}_b.ui.xml" 2>/dev/null | head -4 | tr '\n' ' '))"; fi
   fi
   adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell am force-stop "$PKG"; sleep 1
