@@ -240,6 +240,7 @@ fun MochyHeroCarousel(
                 gacha.reel.animateTo(landing.toFloat(), tween(duration, easing = GachaRollEasing))
 
                 val won = gacha.candidates[winner]
+                android.util.Log.i("VillanRoll", "picked ${won.displayName}")
                 gacha.result = won
                 gacha.phase = MochyGachaPhase.Landed
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)

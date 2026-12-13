@@ -130,11 +130,12 @@ for r in 1 2 3 4; do
     adb shell input swipe $((SW/5)) $((SH/3)) $((SW*4/5)) $((SH/3)) 250; sleep 2; done
   [ -z "$XY" ] && { note "roll $r: roll!! button not found: $(uitext 08_roll_${r}_$t)"; continue; }
   adb logcat -c; adb shell input tap $XY; sleep 11
-  D=$(adb shell dumpsys activity activities | grep -m1 -oE "dat=[^ }]+[^}]*PlayerActivity" | grep -oE "dat=[^ }]+" | head -1)
-  [ -z "$D" ] && D=$(adb logcat -d | grep -m1 -oE "dat=[^ }]+ .*PlayerActivity" | grep -oE "dat=[^ }]+" | head -1)
-  note "roll $r played: ${D:-unknown}"
+  D=$(adb logcat -d -s VillanRoll:I | grep -o "picked .*" | tail -1 | sed 's/^picked //' | tr ' ' '_')
+  note "roll $r played: ${D:-unknown} (front: $(top))"
   PICKS="$PICKS ${D:-none$r}"
   adb shell input keyevent KEYCODE_BACK; sleep 3
+  # If Back left the app, bring it back (same process, so the roll history stays).
+  top | grep -q "$PKG" || { adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 4; }
 done
 NP=$(echo $PICKS | wc -w); ND=$(echo $PICKS | tr ' ' '\n' | grep -v '^none' | sort -u | wc -l)
 if [ "$NP" -eq 4 ] && [ "$ND" -eq 4 ]; then pass "roll!! played 4 different videos in 4 taps"
