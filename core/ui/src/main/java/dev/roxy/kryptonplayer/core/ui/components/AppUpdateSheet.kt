@@ -230,6 +230,18 @@ fun AppUpdateSheet(
     }
 
     val activeFileSize = selectedAsset?.size?.takeIf { it > 0L } ?: info.fileSize
+    // The arrow between Current and Latest does the same as the main Update button.
+    val arrowEnabled = !isBusy && (updateState !is UpdateState.Error || updateState.canRetry)
+    val arrowAction: () -> Unit = {
+        when (updateState) {
+            is UpdateState.ReadyToInstall -> onInstall()
+            is UpdateState.Downloading, is UpdateState.Verifying, is UpdateState.Checking -> Unit
+            else -> {
+                val chosen = selectedAsset
+                if (chosen != null && onDownloadAsset != null) onDownloadAsset(chosen) else onDownload()
+            }
+        }
+    }
     val detectedAbi = remember { detectDeviceUpdateAbi() }
     val activeAbiLabel = remember(selectedAsset, detectedAbi) {
         val abi = selectedAsset?.abi?.ifBlank { detectedAbi } ?: detectedAbi
@@ -386,11 +398,13 @@ fun AppUpdateSheet(
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                                .clickable(enabled = arrowEnabled, onClick = arrowAction)
+                                .testTag("update_arrow_button"),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.East,
-                                contentDescription = null,
+                                contentDescription = "Update now",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )

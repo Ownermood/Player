@@ -11,7 +11,7 @@ on:
         type: boolean
         default: false
       notes:
-        description: 'What changed, shown to users in the update screen. Separate points with |'
+        description: 'Not shown to users (What''s New always uses the standard two lines). Kept for the run log only.'
         type: string
         default: 'Bug fixes and improvements.'
   push:
@@ -237,11 +237,10 @@ jobs:
           cp apk/app-armeabi-v7a-release.apk out/Villan-Player-armeabi-v7a.apk
           cp apk/app-universal-release.apk out/Villan-Player-universal.apk
           (cd out && sha256sum *.apk > SHA256SUMS.txt)
-          # User-facing notes only: what changed. No links, repo or author names
-          # (the app shows this text as is). The credit line lives in the app's About screen.
-          printf '%s\n' "$WHATS_NEW" | tr '|' '\n' | sed -e 's/^ *//' -e '/^$/d' \
-            | grep -viE 'https?://|github|ownermood|repo|roxy' | sed -e 's/^/- /' > notes.md
-          [ -s notes.md ] || echo "- Bug fixes and improvements." > notes.md
+          # What's New is always the same two short, generic lines: no list of
+          # what changed or was hidden, no links, repo or author names
+          # (the app shows this text as is). The credit line lives in About.
+          printf '%s\n' "- App enhanced for a better viewing experience" "- Bug fixes and improvements" > notes.md
           cat notes.md
           gh release create "v${VNAME}" out/* \
             --repo "$GITHUB_REPOSITORY" \

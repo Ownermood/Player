@@ -57,6 +57,15 @@ for i in $(seq 1 45); do
   P=$(pick)
   echo "step $N top=$TOP ver=$CUR texts: $(texts)" | tee -a "$OUT/steps.txt"
   if echo "$TOP" | grep -qE "ResolverActivity|ChooserActivity|com\.termux"; then OTHER_APP="$TOP"; fi
+  # Mode +arrow: start the update with the arrow between Current and Latest, not the main button.
+  AB=""; case "$MODE" in *arrow*) AB=$(grep -o "<node[^>]*>" "$OUT/ui_$N.xml" 2>/dev/null | grep 'content-desc="Update now"' | head -1 | grep -o 'bounds="[^"]*"' | grep -o '[0-9]\+' | tr '\n' ' ');; esac
+  if [ -n "$AB" ] && [ "$ARROW_TAPPED" != 1 ]; then set -- $AB; ARROW_TAPPED=1; echo "  tap arrow button at $(( ($1+$3)/2 )),$(( ($2+$4)/2 ))" | tee -a "$OUT/steps.txt"; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 ))
+    # Tap nothing else until the download finishes or the installer opens, so the main button cannot do the work.
+    for w in $(seq 1 24); do sleep 5
+      if adb logcat -d | grep -qE "SHA-256 verification passed|No SHA-256 checksum provided|Successfully launched PackageInstaller" || adb shell dumpsys activity activities | grep -m1 -E "topResumedActivity|mResumedActivity" | grep -qi packageinstaller; then ARROW_WORKED=1; echo "  arrow started the download after $((w*5))s" | tee -a "$OUT/steps.txt"; break; fi
+    done
+    continue
+  fi
   if [ -n "$P" ]; then set -- $P; echo "  tap '${*:3}' at $1,$2" | tee -a "$OUT/steps.txt"; adb shell input tap "$1" "$2"
   elif echo "$TOP" | grep -q "$PKG"; then
     if grep -q 'Tap anywhere' "$OUT/ui_$N.xml" 2>/dev/null; then adb shell input tap "$CX" "$CY"; echo "  tap anywhere $CX,$CY" >> "$OUT/steps.txt"
@@ -98,6 +107,7 @@ adb logcat -d | grep -E "START u0 .*vnd\.android\.package-archive" | sed -E 's/d
 # The installer forwards its own entry screen (InstallStart) to InstallStaging; only launches
 # into the entry screen, or into any other app, come from Villan Player.
 NI=$(grep -vc "InstallStaging" "$OUT/installer_starts.txt" || true); note "installer launches by the app: $NI"; cat "$OUT/installer_starts.txt"
+case "$MODE" in *arrow*) if [ "$ARROW_WORKED" = 1 ]; then pass "update started from the arrow button"; elif [ "$ARROW_TAPPED" = 1 ]; then fail "arrow button tapped but no download started within 2 minutes"; else fail "arrow button (content-desc 'Update now') not found on the update sheet"; fi;; esac
 if [ "${MODE%%+*}" = "no-telegram" ] && [ "$NI" -gt 0 ]; then
   grep -q "pkg=" "$OUT/installer_starts.txt" && pass "installer intent is addressed to the system installer only" || fail "installer intent is open to any app"
   [ "$NI" -le 1 ] && pass "installer opened once" || fail "installer opened $NI times"

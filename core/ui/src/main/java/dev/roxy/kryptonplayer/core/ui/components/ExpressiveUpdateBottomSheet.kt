@@ -9,6 +9,8 @@ import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -265,17 +267,24 @@ fun ExpressiveUpdateBottomSheet(
                             )
                         }
 
-                        // Center Arrow Connector
+                        // Center Arrow Connector: same action as the main Update button
                         Box(
                             contentAlignment = Alignment.Center,
                             modifier = Modifier
                                 .size(36.dp)
                                 .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f))
+                                .clickable(enabled = updateState !is UpdateState.Downloading && updateState !is UpdateState.Verifying) {
+                                    when (updateState) {
+                                        is UpdateState.ReadyToInstall -> onInstall()
+                                        else -> onDownload()
+                                    }
+                                }
+                                .testTag("update_arrow_button"),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.East,
-                                contentDescription = null,
+                                contentDescription = "Update now",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(20.dp),
                             )
