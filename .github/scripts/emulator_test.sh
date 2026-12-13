@@ -123,19 +123,24 @@ PICKS=""
 # Fresh start so the app opens on Home (it was left on Settings), then stay in one session.
 adb shell am force-stop "$PKG"; adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 8
 for r in 1 2 3 4; do
-  [ "$r" -gt 1 ] && sleep 3
-  XY=""
-  for t in 1 2 3 4 5 6; do shot "08_roll_${r}_$t"; XY=$(nodebounds "08_roll_${r}_$t" "roll!!") && break
-    # the hero carousel may show the other card: swipe it back
-    adb shell input swipe $((SW/5)) $((SH/3)) $((SW*4/5)) $((SH/3)) 250; sleep 2; done
-  [ -z "$XY" ] && { note "roll $r: roll!! button not found: $(uitext 08_roll_${r}_$t)"; continue; }
-  adb logcat -c; adb shell input tap $XY; sleep 11
-  D=$(adb logcat -d -s VillanRoll:I | grep -o "picked .*" | tail -1 | sed 's/^picked //' | tr ' ' '_')
-  note "roll $r played: ${D:-unknown} (front: $(top))"
+  D=""
+  # The hero card slides between "Continue" and "roll!!" by itself, so a tap can miss;
+  # a roll counts only when the app logs its pick. Up to 3 tries per roll.
+  for try in 1 2 3; do
+    sleep 3; XY=""
+    for t in 1 2 3 4 5 6; do shot "08_roll_${r}_${try}_$t"; XY=$(nodebounds "08_roll_${r}_${try}_$t" "roll!!") && break
+      adb shell input swipe $((SW/5)) $((SH/3)) $((SW*4/5)) $((SH/3)) 250; sleep 2; done
+    [ -z "$XY" ] && { note "roll $r try $try: roll!! not found: $(uitext 08_roll_${r}_${try}_$t)"; }
+    if [ -n "$XY" ]; then
+      adb logcat -c; adb shell input tap $XY; sleep 11
+      D=$(adb logcat -d -s VillanRoll:I | grep -o "picked .*" | tail -1 | sed 's/^picked //' | tr -d '\r' | tr ' ' '_')
+    fi
+    note "roll $r try $try: picked ${D:-nothing} (front: $(top))"
+    top | grep -q PlayerActivity && { adb shell input keyevent KEYCODE_BACK; sleep 4; }
+    top | grep -q "$PKG" || { adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 4; }
+    [ -n "$D" ] && break
+  done
   PICKS="$PICKS ${D:-none$r}"
-  adb shell input keyevent KEYCODE_BACK; sleep 3
-  # If Back left the app, bring it back (same process, so the roll history stays).
-  top | grep -q "$PKG" || { adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 4; }
 done
 NP=$(echo $PICKS | wc -w); ND=$(echo $PICKS | tr ' ' '\n' | grep -v '^none' | sort -u | wc -l)
 if [ "$NP" -eq 4 ] && [ "$ND" -eq 4 ]; then pass "roll!! played 4 different videos in 4 taps"

@@ -196,6 +196,7 @@ fun MediaView(
                     ) {
                         MochyHeroCarousel(
                             videos = carouselVideos,
+                            rollVideos = rootFolder.allMediaList.ifEmpty { rootFolder.mediaList }.ifEmpty { carouselVideos },
                             onVideoClick = onVideoClick,
                             topInsetPadding = if (useFullBleedHero) contentPadding.calculateTopPadding() else 0.dp,
                         )

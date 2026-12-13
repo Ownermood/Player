@@ -155,6 +155,8 @@ fun MochyHeroCarousel(
     onVideoClick: (Uri) -> Unit,
     modifier: Modifier = Modifier,
     topInsetPadding: Dp = 0.dp,
+    // What the roll picks from: all videos on the device, not only the recent ones.
+    rollVideos: List<Video> = videos,
 ) {
     if (videos.isEmpty()) return
 
@@ -163,9 +165,9 @@ fun MochyHeroCarousel(
     val heroHeightDp: Dp = (screenHeight * 0.60f).coerceIn(320.dp, 560.dp) + topInsetPadding
 
     val lastPlayed = videos.firstOrNull()
-    val gachaCandidates = remember(videos) { videos.shuffled().take(12) }
+    val gachaCandidates = remember(rollVideos) { rollVideos.shuffled().take(12) }
 
-    val pageCount = if (videos.size >= 2) 2 else 1
+    val pageCount = if (rollVideos.size >= 2) 2 else 1
     val isSingleItem = pageCount == 1
 
     val pagerState = rememberPagerState(
@@ -223,7 +225,7 @@ fun MochyHeroCarousel(
             try {
                 // Pick from a shuffle bag over all videos: no repeat until every video
                 // has come up once, and never the same video twice in a row.
-                val target = GachaShuffleBag.next(videos)
+                val target = GachaShuffleBag.next(rollVideos)
                 var winner = gacha.candidates.indexOfFirst { it.uriString == target?.uriString }
                 if (target != null && winner < 0) {
                     val slot = (gacha.reel.value.roundToInt() + gacha.candidates.size / 2).mod(gacha.candidates.size)
