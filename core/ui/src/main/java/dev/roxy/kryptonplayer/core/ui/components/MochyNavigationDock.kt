@@ -57,6 +57,7 @@ import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.vibrancy
+import dev.roxy.kryptonplayer.core.model.FeatureFlags
 import dev.roxy.kryptonplayer.core.ui.R
 import dev.roxy.kryptonplayer.core.ui.liquidglass.PlatformBackdrop
 import kotlinx.coroutines.launch
@@ -122,7 +123,7 @@ fun MochyNavigationDock(
     val viewConfiguration = LocalViewConfiguration.current
     val lastTap = remember { longArrayOf(0L) }
 
-    val tabs = remember {
+    val allTabs = remember {
         listOf(
             MochyNavTabItem(
                 title = "Home",
@@ -151,7 +152,14 @@ fun MochyNavigationDock(
         )
     }
 
-    val safeSelectedIndex = selectedTabIndex.coerceIn(0, tabs.lastIndex)
+    // Logical tab indices stay Home=0, Search=1, Explore=2, Settings=3 for callers;
+    // hidden tabs are simply not drawn.
+    val logicalIndices = remember {
+        allTabs.indices.filter { it != 2 || FeatureFlags.EXPLORE_ENABLED }
+    }
+    val tabs = remember { logicalIndices.map { allTabs[it] } }
+
+    val safeSelectedIndex = logicalIndices.indexOf(selectedTabIndex).coerceAtLeast(0)
 
     val dockSurfaceModifier = if (backdrop != null) {
         Modifier
@@ -238,7 +246,7 @@ fun MochyNavigationDock(
                             } else {
                                 lastTap[0] = now
                                 haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onTabSelected(index)
+                                onTabSelected(logicalIndices[index])
                             }
                         },
                     )

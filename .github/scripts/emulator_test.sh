@@ -94,6 +94,11 @@ for i in $(seq 1 14); do
   sleep 4
 done
 note "after first-run screens: $(uitext ob_$i)"
+# Explore is hidden for now: the bottom bar must show Home/Search/Settings and no Explore
+adb shell am start -W -n "$ACT" >/dev/null 2>&1; sleep 5; shot 05h_home
+if grep -q 'content-desc="Explore"' "$OUT/05h_home.ui.xml" 2>/dev/null; then fail "Explore tab still visible in the bottom bar"
+elif grep -q 'content-desc="Settings"' "$OUT/05h_home.ui.xml" 2>/dev/null; then pass "bottom bar has no Explore tab"
+else note "bottom bar not found on home: $(uitext 05h_home)"; fi
 adb shell am start -W -a android.intent.action.VIEW -d "kryptonplayer://app/settings" -p "$PKG" >/dev/null 2>&1
 sleep 6; shot 06_settings
 note "settings text: $(uitext 06_settings)"
@@ -111,6 +116,8 @@ if grep -qi "Based on Krypton Player (AGPL-3.0)" "$OUT"/07_about*.ui.xml 2>/dev/
 HITS=$(grep -il "github\|ownermood" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
 if [ -n "$HITS" ]; then fail "GitHub/repo text visible on: $HITS"; else pass "no GitHub or repo text on any captured screen (settings + About included)"; fi
 adb shell input keyevent KEYCODE_BACK; sleep 2; adb shell input keyevent KEYCODE_BACK; sleep 2
+UHITS=$(grep -il "Unable to Connect" "$OUT"/*.ui.xml 2>/dev/null | xargs -r -n1 basename | tr '\n' ' ')
+if [ -n "$UHITS" ]; then fail "'Unable to Connect' visible on: $UHITS"; else pass "no 'Unable to Connect' screen anywhere"; fi
 
 # 4b. Branding checks: launcher drawer icon + no old name on screen
 adb shell input keyevent KEYCODE_HOME; sleep 3

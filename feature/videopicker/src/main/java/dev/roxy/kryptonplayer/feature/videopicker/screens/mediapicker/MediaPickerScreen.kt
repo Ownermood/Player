@@ -494,6 +494,12 @@ internal fun MediaPickerScreen(
 
     var detailBackStack by remember { mutableStateOf<List<TmdbDetailDestination>>(emptyList()) }
     var selectedTab by rememberSaveable { mutableStateOf(MediaPickerTab.HOME) }
+    // Explore is hidden for now (no TMDB key/backend); never stay on it.
+    LaunchedEffect(selectedTab) {
+        if (selectedTab == MediaPickerTab.EXPLORE && !dev.roxy.kryptonplayer.core.model.FeatureFlags.EXPLORE_ENABLED) {
+            selectedTab = MediaPickerTab.HOME
+        }
+    }
 
     val profilePrefs = remember { context.getSharedPreferences("krypton_profile_prefs", Context.MODE_PRIVATE) }
     var profilePicUri by remember { mutableStateOf(profilePrefs.getString("profile_pic_uri", null)) }
@@ -534,7 +540,7 @@ internal fun MediaPickerScreen(
                 }
                 MainTargetTab.EXPLORE -> {
                     detailBackStack = emptyList()
-                    selectedTab = MediaPickerTab.EXPLORE
+                    selectedTab = if (dev.roxy.kryptonplayer.core.model.FeatureFlags.EXPLORE_ENABLED) MediaPickerTab.EXPLORE else MediaPickerTab.HOME
                 }
             }
             MediaPickerTabController.targetTab.value = null
@@ -553,7 +559,7 @@ internal fun MediaPickerScreen(
                     }
                     MainTargetTab.EXPLORE -> {
                         detailBackStack = emptyList()
-                        selectedTab = MediaPickerTab.EXPLORE
+                        selectedTab = if (dev.roxy.kryptonplayer.core.model.FeatureFlags.EXPLORE_ENABLED) MediaPickerTab.EXPLORE else MediaPickerTab.HOME
                     }
                 }
                 MediaPickerTabController.targetTab.value = null

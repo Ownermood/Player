@@ -1226,7 +1226,8 @@ private fun SpeedAndToolsTab(
                 }
             )
 
-            QuickToolTile(
+            // X-Ray needs TMDB (no key/backend yet), hidden with Explore.
+            if (dev.roxy.kryptonplayer.core.model.FeatureFlags.EXPLORE_ENABLED) QuickToolTile(
                 title = "Amazon X-Ray",
                 subtitle = "Actors, characters, director, trivia & film info",
                 iconRes = R.drawable.ic_xray_custom,
