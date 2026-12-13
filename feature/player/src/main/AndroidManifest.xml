@@ -60,24 +60,6 @@
                 <data android:scheme="smb" />
             </intent-filter>
 
-            <!-- Streaming-only protocols: links often arrive without a type -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-
-                <data android:scheme="rtmp" />
-                <data android:scheme="rtmpe" />
-                <data android:scheme="rtmps" />
-                <data android:scheme="rtp" />
-                <data android:scheme="rtsp" />
-                <data android:scheme="mms" />
-                <data android:scheme="mmst" />
-                <data android:scheme="mmsh" />
-                <data android:scheme="udp" />
-            </intent-filter>
-
             <!-- This filter captures protocols with type info -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -98,6 +80,8 @@
                 <data android:scheme="mmsh" />
                 <data android:scheme="httplive" />
                 <data android:scheme="udp" />
+                <data android:scheme="ftp" />
+                <data android:scheme="smb" />
             </intent-filter>
 
             <intent-filter>

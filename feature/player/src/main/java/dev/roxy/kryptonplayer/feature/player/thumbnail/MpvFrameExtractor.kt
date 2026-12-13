@@ -86,6 +86,9 @@ class MpvFrameExtractor @Inject constructor(
         return when (uri.scheme?.lowercase()) {
             null, "file" -> uri.path ?: uri.toString()
             "http", "https" -> uri.toString()
+            "smb" -> runCatching {
+                dev.roxy.kryptonplayer.core.data.lan.SmbHttpBridge.urlFor(context, uri.toString())
+            }.getOrNull()
             "content" -> runCatching {
                 context.contentResolver.openFileDescriptor(uri, "r")?.use { pfd ->
                     Utils.findRealPath(pfd.fd) ?: "fd://${pfd.detachFd()}"

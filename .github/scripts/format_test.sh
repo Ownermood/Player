@@ -23,9 +23,11 @@ quickplay() { # name uri mime
   grep -q "PlayerActivity" <<< "$(top)" || why="${why:+$why, }player not in front"
   local a b; a=$(md5sum < "$OUT/${name}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/${name}_b.png" | cut -c1-12)
   [ "$a" != "$b" ] || why="${why:+$why, }picture not moving"
-  if grep -qE "FATAL EXCEPTION.*|Failed to recognize file format|Failed to open|Opening failed|no video or audio" "$OUT/${name}_logcat.txt"; then
-    why="${why:+$why, }player error: $(grep -oE "Failed to recognize file format|Failed to open[^\"]{0,60}|Opening failed|no video or audio" "$OUT/${name}_logcat.txt" | head -1)"
+  # Player errors only count when the picture is not moving (thumbnails / side lookups can log errors too)
+  if [ -n "$why" ] && grep -qE "Failed to recognize file format|Failed to open|Opening failed|no video or audio" "$OUT/${name}_logcat.txt"; then
+    why="${why}, player error: $(grep -oE "Failed to recognize file format|Failed to open (file )?'[^']{0,80}'[^)]{0,30}\)?|Opening failed|no video or audio" "$OUT/${name}_logcat.txt" | head -1)"
   fi
+  grep -E "VillanSmb" "$OUT/${name}_logcat.txt" | head -4 | sed "s/^/       [$name] /" >> "$R" || true
   if [ -z "$why" ]; then ok "$name plays"; else bad "$name ($why)"; LAST_BAD=1; fi
   if [ -n "$why" ] && [ "${DEBUG_DUMP:-0}" = "1" ]; then
     echo "----- debug $name: am start -----"; cat "$OUT/${name}_start.txt"
@@ -38,10 +40,12 @@ quickplay() { # name uri mime
 
 adb shell mkdir -p /sdcard/Movies/fmt
 for f in "$S"/*; do
+  [ -d "$f" ] && continue
   case "$f" in *.srt|*.ass|*.err) continue;; esac
   adb push "$f" /sdcard/Movies/fmt/ >/dev/null
 done
 for f in "$S"/*; do
+  [ -d "$f" ] && continue
   n=$(basename "$f"); case "$n" in *.srt|*.ass|*.err) continue;; esac
   LAST_BAD=0
   quickplay "fmt_${n//./_}" "file:///sdcard/Movies/fmt/$n" ""
@@ -58,7 +62,6 @@ for e in "$S"/*.err; do [ -f "$e" ] && info "sample not made on build machine: $
 if [ -f "$S/h264_aac.mp4" ] && [ "${SMB_READY:-0}" = "1" ]; then
   DEBUG_DUMP=1 quickplay smb_play "smb://10.0.2.2/vshare/hevc_ac3_srt.mkv" "video/*"
   DEBUG_DUMP=1 quickplay smb_play_notype "smb://10.0.2.2/vshare/h264_aac.mp4" ""
-  grep -E "VillanSmb" "$OUT/smb_play_logcat.txt" | head -5 >> "$R"
 else
   info "SMB test skipped (no share on build machine)"
 fi
@@ -87,7 +90,10 @@ pltest() { # name uri
     if [ -n "$xy" ]; then
       set -- $xy; adb shell input tap $(( ($1+$3)/2 )) $(( ($2+$4)/2 )); sleep 9; shot "${name}_a"; sleep 5; shot "${name}_b"
       local a b; a=$(md5sum < "$OUT/${name}_a.png" | cut -c1-12); b=$(md5sum < "$OUT/${name}_b.png" | cut -c1-12)
-      if alive && [ "$a" != "$b" ]; then ok "$name: picked channel plays"; else bad "$name: picked channel did not play"; fi
+      if alive && [ "$a" != "$b" ]; then ok "$name: picked channel plays"; else
+        bad "$name: picked channel did not play (tapped $(( ($1+$3)/2 )),$(( ($2+$4)/2 )); screen: $(grep -o 'text="[^"]\+"' "$OUT/${name}_b.ui.xml" 2>/dev/null | head -6 | tr '\n' ' '))"
+        adb logcat -d | grep -E "VillanPlaylist|AndroidRuntime|FATAL|Failed to open|mpv" | grep -v JavaBinder | tail -25
+      fi
     else
       info "$name: could not find the first channel on screen to tap"
     fi

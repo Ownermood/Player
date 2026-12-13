@@ -31,10 +31,22 @@ object SmbHttpBridge {
             SmbCredentialsStore.save(appContext, loc.host, loc.user, loc.password.orEmpty())
         }
         val clean = loc.copy(user = null, password = null).publicUrl()
-        val running = server?.takeIf { it.isAlive } ?: Server(appContext).also {
-            it.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
-            server = it
+        val running = server?.takeIf { it.isAlive } ?: Server(appContext).also { created ->
+            // Start off the calling thread: some callers hold the player's main-thread lock.
+            var startError: Throwable? = null
+            val starter = Thread {
+                try {
+                    created.start(NanoHTTPD.SOCKET_READ_TIMEOUT, true)
+                } catch (t: Throwable) {
+                    startError = t
+                }
+            }
+            starter.start()
+            starter.join(5000)
+            startError?.let { Log.e(TAG, "bridge start failed", it); throw it }
+            server = created
         }
+        Log.i(TAG, "bridge ready on port ${running.listeningPort}")
         val token = byUrl.getOrPut(clean) { UUID.randomUUID().toString().replace("-", "") }
         tokens[token] = clean
         val name = loc.path.substringAfterLast('/').ifBlank { "video" }

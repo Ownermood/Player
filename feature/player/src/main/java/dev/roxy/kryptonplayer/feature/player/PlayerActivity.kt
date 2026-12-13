@@ -245,7 +245,12 @@ class PlayerActivity : ComponentActivity() {
             ) {
                 when (val pick = pickFromPlaylist(uri)) {
                     PlaylistPick.Cancelled -> { finish(); return@launch }
-                    is PlaylistPick.Play -> { playVideo(pick.uri); return@launch }
+                    is PlaylistPick.Play -> {
+                        android.util.Log.i("VillanPlaylist", "playing picked entry")
+                        intent.setDataAndType(pick.uri, null)
+                        playVideo(pick.uri)
+                        return@launch
+                    }
                 }
             }
             playVideo(uri)
